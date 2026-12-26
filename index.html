@@ -1,1 +1,534 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>سواقين جوّه محافظات</title><style>*{box-sizing:border-box}body{margin:0;font-family:system-ui;background:#07130e;color:#fff}.phone{max-width:430px;margin:auto;min-height:100vh;background:linear-gradient(160deg,#0b2418,#07130e 55%,#102b1c);padding:18px 16px 96px}.top{display:flex;justify-content:space-between;align-items:center}.brand{font-weight:900;font-size:22px}.brand b{color:#ffd21f}.ver{background:#ffffff18;border:1px solid #ffffff2a;padding:7px 10px;border-radius:999px;font-size:12px}.screen{display:none}.screen.on{display:block}.hero{margin:18px 0;background:linear-gradient(145deg,#14532d,#052e16);border:1px solid #ffffff24;border-radius:28px;padding:20px;box-shadow:0 24px 60px #0008}.k,.label{color:#bbf7d0;font-size:13px}.big{font-size:42px;font-weight:950;line-height:1.1}.route{font-size:20px;font-weight:800}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.card{background:#ffffff12;border:1px solid #ffffff22;border-radius:22px;padding:16px}.num{font-size:30px;font-weight:950}.cta{width:100%;border:0;border-radius:20px;padding:18px;background:#ffd21f;color:#14210f;font-size:19px;font-weight:950;margin-top:16px}.map{height:230px;border-radius:28px;background:radial-gradient(circle at 70% 30%,#ffd21f 0 8px,transparent 9px),linear-gradient(35deg,transparent 48%,#22c55e 49% 51%,transparent 52%),linear-gradient(#ffffff14 1px,transparent 1px),linear-gradient(90deg,#ffffff14 1px,transparent 1px),#0a2015;background-size:auto,auto,34px 34px,34px 34px,auto}.sheet{margin-top:-34px;position:relative}.seats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.seat{aspect-ratio:1;border-radius:18px;background:#ffffff14;display:grid;place-items:center;font-weight:900;border:2px dashed #ffffff55}.row{display:flex;justify-content:space-between;align-items:center;background:#ffffff10;border:1px solid #ffffff1f;border-radius:18px;padding:15px;margin:10px 0}.icon{font-size:24px}.info{width:24px;height:24px;border-radius:50%;border:1px solid #ffffff55;background:transparent;color:#fff}footer{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);width:min(402px,calc(100% - 24px));display:grid;grid-template-columns:repeat(5,1fr);background:#0c1f15ee;backdrop-filter:blur(16px);border:1px solid #ffffff26;border-radius:26px;padding:8px}footer button{border:0;background:transparent;color:#cbd5e1;padding:8px 2px;border-radius:18px;font-weight:800}footer button.on{background:#ffd21f;color:#111}footer span{display:block;font-size:21px}dialog{border:0;border-radius:24px;max-width:340px;padding:22px}dialog button{width:100%;padding:13px;border:0;border-radius:14px;background:#14532d;color:#fff;font-weight:900}</style></head><body><main class="phone"><div class="top"><div class="brand">جوّه <b>محافظات</b></div><div class="ver">فيرجن 1.0.1 · آخر فيرجن</div></div><section class="screen on" id="trip"><div class="hero"><div class="k">رحلتك الجاية · خط طنطا</div><div class="big">4:00 العصر</div><div class="route">العاصمة (الكيان سيتي) ← طنطا</div></div><div class="map"></div><div class="card sheet"><div class="label">المحطة الجاية</div><div class="route">نادي النرجس — كارما 1</div><div class="grid"><div><div class="num">14</div><div class="label">كرسي فاضي</div></div><div><div class="num">10د</div><div class="label">العربية بتستنى</div></div></div><button class="cta">جاهز للصعود</button></div></section><section class="screen" id="seats"><h1>كراسي</h1><div class="grid"><div class="card"><div class="num">0</div><div class="label">دفعوا</div></div><div class="card"><div class="num">14</div><div class="label">فاضي</div></div></div><p>اضغط أي كرسي</p><div class="seats" id="seatGrid"></div><button class="cta">تحقق QR / موبايل</button></section><section class="screen" id="alerts"><h1>تنبيهات</h1><div class="row"><span class="icon">🛣️</span><b>تنبيه طريق</b><button class="info" onclick="info('تنبيه الطريق يوصلك قبل ما تتحرك وفي الطريق.')">i</button></div><div class="row"><span class="icon">🙋</span><b>حد هيركب في الطريق</b><button class="info" onclick="info('يظهر كارد قرار تقبل أو ترفض.')">i</button></div><div class="row"><span class="icon">🔧</span><b>صيانة قربت</b><button class="info" onclick="info('تنبيه الزيت والكاوتش قبل الاستحقاق.')">i</button></div></section><section class="screen" id="car"><h1>عربيتي</h1><div class="grid"><div class="card"><div class="icon">🛢️</div><div class="num">زيت</div><div class="label">لسه ما اتسجلش</div></div><div class="card"><div class="icon">🛞</div><div class="num">كاوتش</div><div class="label">لسه ما اتسجلش</div></div></div><button class="cta">🚨 عطل طارئ</button></section><section class="screen" id="money"><h1>فلوسي</h1><div class="hero"><div class="label">الصافي</div><div class="big">لسه ما اتسجلش</div><div class="route">له / عليه من التسوية</div></div><div class="row"><b>كاش في إيدك</b><span>—</span></div><div class="row"><b>معدل التحرك</b><span>—</span></div></section></main><footer id="nav"></footer><dialog id="dlg"><p id="dlgText"></p><button onclick="dlg.close()">تمام</button></dialog><script>const tabs=[['trip','🧭','رحلتي'],['seats','💺','كراسي'],['alerts','🔔','تنبيهات'],['car','🚐','عربيتي'],['money','💰','فلوسي']];nav.innerHTML=tabs.map((t,i)=>`<button class="${i?'':'on'}" onclick="go('${t[0]}',this)"><span>${t[1]}</span>${t[2]}</button>`).join('');function go(id,b){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));document.querySelectorAll('footer button').forEach(x=>x.classList.toggle('on',x===b));scrollTo(0,0)}seatGrid.innerHTML=Array.from({length:14},(_,i)=>`<div class="seat" onclick="info('كرسي ${i+1}: حجز داخل أو عدم حضور أو تفضية في الطريق.')">${i+1}</div>`).join('');function info(t){dlgText.textContent=t;dlg.showModal()}</script></body></html>
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>سواقين جوّه محافظات — تمبلت كاملة</title>
+<meta name="description" content="تمبلت كاملة لتطبيق سواقين جوّه محافظات: رحلتي، كراسي، تنبيهات، عربيتي، فلوسي.">
+<style>
+:root{--bg:#06120c;--bg2:#0a1f14;--card:#ffffff10;--card2:#ffffff16;--line:#ffffff22;--txt:#f4fbf6;--mut:#a7c4b2;--grn:#16a34a;--grn2:#14532d;--yel:#ffd21f;--red:#f87171;--blue:#38bdf8;--r:24px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:radial-gradient(900px 500px at 85% -10%,#14532d66,transparent),radial-gradient(700px 500px at 0% 110%,#ffd21f14,transparent),var(--bg);color:var(--txt);min-height:100vh}
+button{font-family:inherit;cursor:pointer}
+.phone{max-width:430px;margin:0 auto;min-height:100vh;position:relative;padding:16px 16px 118px;background:linear-gradient(170deg,#0b2418,#06120c 55%,#0a2015)}
+@media(min-width:700px){.phone{margin:24px auto;border:1px solid var(--line);border-radius:44px;min-height:calc(100vh - 48px);box-shadow:0 40px 100px #000c}footer{bottom:36px!important}}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.brand{font-weight:950;font-size:21px;letter-spacing:-.02em}.brand b{color:var(--yel)}
+.brand small{display:block;font-size:11px;color:var(--mut);font-weight:700}
+.ver{display:flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--line);padding:7px 11px;border-radius:999px;font-size:12px;font-weight:800;color:var(--txt);text-decoration:none}
+.ver i{width:8px;height:8px;border-radius:50%;background:#4ade80;display:block}
+.demo{margin:12px 0 0;background:#ffd21f1a;border:1px dashed #ffd21f66;color:#fde68a;border-radius:14px;padding:9px 12px;font-size:12.5px;font-weight:700}
+.screen{display:none;animation:fade .25s ease}.screen.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+h1{font-size:26px;font-weight:950;margin:18px 0 4px;letter-spacing:-.02em}
+.sub{color:var(--mut);font-size:13.5px;margin:0 0 14px}
+.hero{margin:16px 0 0;background:linear-gradient(145deg,#166534,#052e16);border:1px solid #ffffff2b;border-radius:30px;padding:20px;box-shadow:0 24px 60px #0009;position:relative;overflow:hidden}
+.hero:after{content:"";position:absolute;inset:auto -60px -90px auto;width:220px;height:220px;border-radius:50%;background:#ffd21f22;filter:blur(10px)}
+.k{color:#bbf7d0;font-size:13px;font-weight:800}
+.big{font-size:44px;font-weight:950;line-height:1.08;letter-spacing:-.03em;margin:4px 0}
+.route{font-size:19px;font-weight:850}
+.badge{display:inline-flex;align-items:center;gap:6px;background:#00000040;border:1px solid #ffffff30;padding:5px 10px;border-radius:999px;font-size:12px;font-weight:800}
+.badge.y{background:var(--yel);color:#1a2405;border-color:transparent}
+.map{height:238px;border-radius:30px;margin-top:14px;position:relative;overflow:hidden;border:1px solid var(--line);background:#0a2015}
+.map svg{width:100%;height:100%;display:block}
+.map .loc{position:absolute;top:12px;inset-inline-start:12px;background:#06120cd9;border:1px solid var(--line);border-radius:14px;padding:8px 11px;font-size:12px;font-weight:800;backdrop-filter:blur(8px)}
+.map .loc b{color:#4ade80}
+.sheetcard{margin-top:-36px;position:relative;z-index:2;background:#0c2417f2;backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:28px;padding:18px;box-shadow:0 24px 50px #000a}
+.label{color:var(--mut);font-size:13px;font-weight:700}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px}
+.num{font-size:31px;font-weight:950;letter-spacing:-.02em}
+.cta{width:100%;border:0;border-radius:20px;padding:18px;background:var(--yel);color:#17230a;font-size:19px;font-weight:950;margin-top:16px;box-shadow:0 14px 34px #ffd21f33;transition:transform .12s}
+.cta:active{transform:scale(.985)}
+.cta.grn{background:var(--grn);color:#fff;box-shadow:0 14px 34px #16a34a44}
+.cta.ghost{background:transparent;color:var(--txt);border:1.5px solid var(--line);box-shadow:none}
+.cta.red{background:#7f1d1d;color:#fecaca;box-shadow:none}
+.cta:disabled{opacity:.55}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:15px;margin:10px 0;width:100%;color:var(--txt);text-align:start;font-size:15px}
+.row .t{font-weight:850}.row .d{color:var(--mut);font-size:12.5px;margin-top:2px}
+.ic{width:46px;height:46px;flex:0 0 46px;border-radius:16px;background:var(--card2);border:1px solid var(--line);display:grid;place-items:center}
+.ic svg{width:24px;height:24px;stroke:#d9f99d;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.ic.y svg{stroke:var(--yel)}.ic.r svg{stroke:var(--red)}.ic.b svg{stroke:var(--blue)}
+.info{width:26px;height:26px;flex:0 0 26px;border-radius:50%;border:1px solid #ffffff55;background:transparent;color:#fff;font-weight:900;font-size:13px}
+.pill{display:inline-block;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:850;background:var(--card2);border:1px solid var(--line)}
+.pill.g{background:#14532d;color:#bbf7d0}.pill.y{background:#713f12;color:#fde68a}.pill.r{background:#7f1d1d;color:#fecaca}
+.steps{display:flex;align-items:center;gap:0;margin:16px 2px 4px}
+.steps .st{flex:1;text-align:center;position:relative}
+.steps .dot{width:15px;height:15px;border-radius:50%;background:#ffffff2b;margin:0 auto;border:2px solid #ffffff44;position:relative;z-index:2}
+.steps .st.done .dot{background:var(--grn);border-color:#4ade80}
+.steps .st.now .dot{background:var(--yel);border-color:#fff;box-shadow:0 0 0 6px #ffd21f2b}
+.steps .st:before{content:"";position:absolute;top:7px;inset-inline-start:-50%;width:100%;height:2px;background:#ffffff26}
+.steps .st:first-child:before{display:none}
+.steps .st.done:before{background:var(--grn)}
+.steps .nm{font-size:10.5px;color:var(--mut);font-weight:750;margin-top:6px;line-height:1.35}
+.steps .st.now .nm{color:var(--yel)}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px;background:#00000038;border:1px solid var(--line);padding:6px;border-radius:18px;margin:12px 0}
+.seg button{border:0;background:transparent;color:var(--mut);padding:12px;border-radius:13px;font-weight:900;font-size:15px}
+.seg button.on{background:var(--yel);color:#17230a}
+.bus{background:linear-gradient(180deg,#ffffff12,#ffffff08);border:1.5px solid var(--line);border-radius:34px;padding:18px 16px 20px;margin-top:12px}
+.bus .front{display:flex;justify-content:space-between;align-items:center;color:var(--mut);font-size:12px;font-weight:800;margin-bottom:14px}
+.wheel{width:54px;height:54px;border-radius:50%;border:3px solid #ffffff55;display:grid;place-items:center;font-size:11px;font-weight:900;color:#fff;background:#00000040}
+.bench{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px}
+.bench4{display:grid;grid-template-columns:1fr 1fr 44px 1fr 1fr;gap:9px;margin-top:10px;align-items:stretch}
+.aisle{display:grid;place-items:center;color:#ffffff33;font-size:11px;font-weight:800}
+.seat{aspect-ratio:1.02;border-radius:18px 18px 12px 12px;background:#ffffff10;border:2px dashed #ffffff4d;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-weight:950;font-size:17px;color:#fff;padding:4px}
+.seat small{font-size:10px;font-weight:800;color:var(--mut)}
+.seat.paid{background:#14532d;border:2px solid #22c55e}
+.seat.cashdue{background:#713f12;border:2px solid #f59e0b}
+.seat.cashgot{background:#164e63;border:2px solid #38bdf8}
+.seat.boarded{background:var(--grn);border:2px solid #bbf7d0}
+.seat:active{transform:scale(.96)}
+.legend{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+footer{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);width:min(402px,calc(100% - 24px));display:grid;grid-template-columns:repeat(5,1fr);background:#0a1f14ee;backdrop-filter:blur(18px);border:1px solid var(--line);border-radius:28px;padding:8px;z-index:40;box-shadow:0 24px 50px #000b}
+footer button{border:0;background:transparent;color:#b9cfc0;padding:8px 2px 7px;border-radius:19px;font-weight:850;font-size:12.5px;position:relative}
+footer button svg{width:24px;height:24px;display:block;margin:0 auto 3px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+footer button.on{background:var(--yel);color:#17230a}
+footer .dotn{position:absolute;top:4px;inset-inline-end:calc(50% - 20px);background:#ef4444;color:#fff;font-size:10px;font-weight:950;min-width:18px;height:18px;border-radius:999px;display:grid;place-items:center;padding:0 5px}
+dialog{border:1px solid var(--line);border-radius:28px;background:#0c2417;color:var(--txt);max-width:min(400px,calc(100vw - 32px));width:100%;padding:0;box-shadow:0 40px 90px #000d}
+dialog::backdrop{background:#020805b8;backdrop-filter:blur(4px)}
+.dlg{padding:22px}
+.dlg h2{margin:0 0 8px;font-size:21px;font-weight:950}
+.dlg p{color:var(--mut);line-height:1.7;margin:0 0 14px}
+.opt{width:100%;display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);color:var(--txt);border-radius:18px;padding:16px;margin:9px 0;font-size:16px;font-weight:850;text-align:start}
+.opt.on{border-color:var(--yel);background:#ffd21f1c}
+input,select{width:100%;background:#00000040;border:1.5px solid var(--line);color:var(--txt);border-radius:16px;padding:15px;font-size:16px;font-family:inherit;margin:6px 0 12px}
+input:focus,select:focus{outline:2px solid var(--yel);border-color:transparent}
+.toast{position:fixed;bottom:112px;left:50%;transform:translate(-50%,20px);background:#f0fdf4;color:#14532d;font-weight:900;padding:14px 18px;border-radius:18px;box-shadow:0 20px 50px #000a;opacity:0;pointer-events:none;transition:.25s;z-index:80;max-width:calc(100vw - 40px);text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.decision{position:fixed;inset:auto 12px 112px 12px;max-width:406px;margin:auto;background:linear-gradient(160deg,#1c2f12,#0c2417);border:1.5px solid var(--yel);border-radius:28px;padding:18px;z-index:60;box-shadow:0 34px 80px #000d;display:none;animation:fade .25s}
+.decision.show{display:block}
+.decision .acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.decision .acts button{padding:16px;border-radius:17px;font-size:17px;font-weight:950;border:0}
+.acc{background:var(--yel);color:#17230a}.rej{background:transparent;color:#fecaca;border:1.5px solid #f8717166!important}
+.qr{width:190px;height:190px;margin:14px auto;background:#fff;border-radius:22px;display:grid;place-items:center;padding:16px}
+.progress{height:10px;background:#ffffff1c;border-radius:999px;overflow:hidden;margin-top:10px}
+.progress i{display:block;height:100%;background:linear-gradient(90deg,var(--grn),#4ade80);border-radius:999px}
+.progress.warn i{background:linear-gradient(90deg,#f59e0b,var(--yel))}
+.spin{width:20px;height:20px;border:3px solid #0003;border-top-color:#17230a;border-radius:50%;display:inline-block;vertical-align:-4px;animation:sp .7s linear infinite;margin-inline-end:8px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.mut{color:var(--mut)} .cen{text-align:center} .mt{margin-top:14px}
+.login{min-height:calc(100vh - 140px);display:flex;flex-direction:column;justify-content:center}
+.logo{width:88px;height:88px;border-radius:30px;background:linear-gradient(145deg,var(--grn),#052e16);display:grid;place-items:center;margin:0 auto 18px;border:1px solid #ffffff33;box-shadow:0 26px 60px #000a}
+.logo svg{width:48px;height:48px;stroke:var(--yel);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<main class="phone">
+<div class="top">
+  <div class="brand">جوّه <b>محافظات</b><small>سواقين جوّه محافظات</small></div>
+  <a class="ver" href="https://gowwa-mohafzat-companies.vercel.app/apps" target="_blank" rel="noopener"><i></i>فيرجن 1.0.1 · آخر فيرجن</a>
+</div>
+<div class="demo">تمبلت كاملة للمراجعة — البيانات اللي فيها توضيحية، وكل زرار وخطوة شغالين جوّه التمبلت.</div>
+
+<!-- الدخول -->
+<section class="screen login" id="scr-login">
+  <div class="logo"><svg viewBox="0 0 24 24"><path d="M4 16V7a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v9"/><path d="M3 16h18v3h-2.5M3 19h2.5"/><circle cx="7.5" cy="19" r="1.6"/><circle cx="16.5" cy="19" r="1.6"/><path d="M4 11h16M12 4v7"/></svg></div>
+  <h1 class="cen">أهلًا بيك يا كابتن</h1>
+  <p class="sub cen">سجّل دخولك وهتلاقي رحلتك القائمة أو الجاية على طول.</p>
+  <label class="label">رقم الموبايل</label>
+  <input id="loginPhone" inputmode="tel" placeholder="01xxxxxxxxx" autocomplete="tel">
+  <label class="label">كلمة المرور</label>
+  <input id="loginPass" type="password" placeholder="••••••••" autocomplete="current-password">
+  <button class="cta" id="loginBtn" onclick="doLogin(this)">دخول</button>
+  <button class="cta ghost" onclick="openSheet('forgot')">نسيت كلمة المرور؟</button>
+  <button class="cta ghost" onclick="openSheet('onboard')">أول مرة؟ شوف التطبيق في ٣ شاشات</button>
+</section>
+
+<!-- رحلتي -->
+<section class="screen" id="scr-trip">
+  <div class="hero">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+      <span class="badge y" id="tripBadge">خط طنطا</span>
+      <span class="badge" id="tripState">مجدولة</span>
+    </div>
+    <div class="k mt">رحلتك الجاية · النهاردة</div>
+    <div class="big">4:00 العصر</div>
+    <div class="route">العاصمة (الكيان سيتي) ← طنطا</div>
+    <div class="steps" id="stationSteps"></div>
+  </div>
+
+  <div class="map" aria-label="خريطة الرحلة">
+    <svg viewBox="0 0 400 238" preserveAspectRatio="none">
+      <defs><linearGradient id="rt" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#22c55e"/><stop offset="1" stop-color="#ffd21f"/></linearGradient></defs>
+      <g stroke="#ffffff14"><path d="M0 40h400M0 90h400M0 140h400M0 190h400M50 0v238M120 0v238M190 0v238M260 0v238M330 0v238"/></g>
+      <path d="M40 205 C120 190 130 120 205 112 S320 70 362 34" fill="none" stroke="#ffffff33" stroke-width="10" stroke-linecap="round"/>
+      <path d="M40 205 C120 190 130 120 205 112 S320 70 362 34" fill="none" stroke="url(#rt)" stroke-width="5" stroke-linecap="round" stroke-dasharray="1 0"/>
+      <circle cx="40" cy="205" r="10" fill="#22c55e" stroke="#fff" stroke-width="3"/>
+      <circle cx="205" cy="112" r="8" fill="#0a2015" stroke="#ffd21f" stroke-width="3"/>
+      <circle cx="362" cy="34" r="10" fill="#ffd21f" stroke="#fff" stroke-width="3"/>
+      <g transform="translate(118 158)"><rect x="-17" y="-13" width="34" height="26" rx="8" fill="#ffd21f"/><path d="M-10 4h20M-6-13v17M6-13v17" stroke="#17230a" stroke-width="2.4" fill="none"/><circle cx="-9" cy="15" r="4" fill="#fff"/><circle cx="9" cy="15" r="4" fill="#fff"/></g>
+    </svg>
+    <div class="loc">📍 اللوكيشن <b>بيتبعت</b> · آخر إرسال من <span id="locAge">دقيقة</span><br><span class="mut" id="locRule">كل دقيقة حوالين التحرك · كل ٥ دقايق في الطريق</span></div>
+  </div>
+
+  <div class="sheetcard">
+    <div style="display:flex;justify-content:space-between;align-items:start;gap:10px">
+      <div><div class="label">المحطة الجاية</div><div class="route" id="nextStation">نادي النرجس — كارما 1</div></div>
+      <button class="info" onclick="info('المحطة الجاية','دي أول محطة هتقف فيها. تحتها مين هيركب ومين هينزل وباقي كام كرسي، والزرار الكبير هو خطوتك الجاية بس.')">i</button>
+    </div>
+    <div class="grid3 mt">
+      <div><div class="num" id="boardN">3</div><div class="label">هيركبوا</div></div>
+      <div><div class="num" id="alightN">0</div><div class="label">هينزلوا</div></div>
+      <div><div class="num" id="freeN">9</div><div class="label">كرسي فاضي</div></div>
+    </div>
+    <button class="cta" id="nextStepBtn" onclick="nextStep(this)">جاهز للصعود</button>
+    <div class="grid">
+      <button class="cta ghost" onclick="toast('فتحنا اتجاهات خرائط الجهاز للمحطة الجاية')">الاتجاهات</button>
+      <button class="cta ghost" onclick="showDecision()">جرّب كارد قرار</button>
+    </div>
+  </div>
+
+  <div class="grid mt">
+    <div class="card"><div class="label">رحلات النهاردة</div><div class="num">2</div><div class="label">ذهاب طنطا · عودة الفجر</div></div>
+    <div class="card"><div class="label">كراسي اتباعت</div><div class="num" id="soldN">5</div><div class="label">من 14 في الرحلة دي</div></div>
+    <div class="card"><div class="label">مهلة انتظارك</div><div class="num">10د</div><div class="label">إنت اللي محددها</div></div>
+    <div class="card"><div class="label">معدل التحرك</div><div class="num">—</div><div class="label">لسه ما اتسجلش</div></div>
+  </div>
+  <button class="row" onclick="go('alerts')">
+    <span class="ic y"><svg viewBox="0 0 24 24"><path d="M12 3 2.5 20h19L12 3Z"/><path d="M12 10v4M12 17.5v.5"/></svg></span>
+    <span style="flex:1"><span class="t">بلاغ طريق بضغطة</span><div class="d">زحمة · حادث · طريق مقفول · مطر · عطل</div></span>
+    <span class="pill y">تنبيهات</span>
+  </button>
+</section>
+
+<!-- كراسي -->
+<section class="screen" id="scr-seats">
+  <h1>كراسي</h1>
+  <p class="sub">اضغط أي كرسي — كل خطوة لوحدها. مين دفع ومين لسه باين بالأيكون واللون.</p>
+  <div class="seg" role="tablist">
+    <button class="on" id="seg14" onclick="setVehicle(14,this)">عربية 14 راكب</button>
+    <button id="seg28" onclick="setVehicle(28,this)">ميني باص 28</button>
+  </div>
+  <div class="grid3">
+    <div class="card"><div class="num" id="paidN">3</div><div class="label">دفعوا أونلاين</div></div>
+    <div class="card"><div class="num" id="cashN">2</div><div class="label">كاش عليهم</div></div>
+    <div class="card"><div class="num" id="freeN2">9</div><div class="label">فاضي</div></div>
+  </div>
+  <div class="bus">
+    <div class="front"><span>الباب</span><span id="busName">عربية 14 راكب</span><span class="wheel">سواق</span></div>
+    <div id="seatMap"></div>
+    <div class="legend">
+      <span class="pill g">مدفوع أونلاين</span><span class="pill y">كاش عليه</span>
+      <span class="pill">كاش اتاخد</span><span class="pill">ركب</span><span class="pill">فاضي</span>
+    </div>
+  </div>
+  <button class="cta grn" onclick="openSheet('verify')">تحقق من تذكرة — QR أو موبايل</button>
+  <button class="cta ghost" onclick="openSheet('walkinQr')">QR للعميل يكمل بياناته ويدفع</button>
+</section>
+
+<!-- تنبيهات -->
+<section class="screen" id="scr-alerts">
+  <h1>تنبيهات</h1>
+  <p class="sub">تنبيهات عمومًا وتنبيه طريق وحد هيركب في الطريق — صوت واهتزاز مختلفين لكل نوع.</p>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <button class="pill" id="muteBtn" onclick="toggleMute(this)">الصوت شغال</button>
+    <button class="pill" onclick="markAllSeen()">علّم الكل اتشاف</button>
+    <button class="pill" onclick="showDecision()">محاكاة: حد هيركب في الطريق</button>
+  </div>
+  <div id="alertList" class="mt"></div>
+  <h1 style="font-size:20px">بلاغ طريق — ضغطة واحدة</h1>
+  <div class="grid" id="roadBtns"></div>
+</section>
+
+<!-- عربيتي -->
+<section class="screen" id="scr-car">
+  <h1>عربيتي</h1>
+  <p class="sub">إدارة كاملة للعربية: زيت وكاوتش وعداد ومصروفات وعطل طارئ.</p>
+  <div class="seg">
+    <button class="on" onclick="carSeg(this,'14 راكب')">عربية 14 راكب</button>
+    <button onclick="carSeg(this,'ميني باص')">ميني باص</button>
+  </div>
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <div><div class="label">عداد الكيلومترات</div><div class="num" id="odo">لسه ما اتسجلش</div></div>
+      <button class="info" onclick="info('العداد','سجّل قراية العداد كل رحلة، ومنها بنحسب الزيت والكاوتش ومعدل التحرك.')">i</button>
+    </div>
+    <button class="cta ghost" onclick="openSheet('odo')">سجّل قراية العداد</button>
+  </div>
+  <div class="grid mt">
+    <div class="card">
+      <span class="ic y"><svg viewBox="0 0 24 24"><path d="M12 3c3 4.5 6 8 6 11a6 6 0 1 1-12 0c0-3 3-6.5 6-11Z"/></svg></span>
+      <div class="num" style="font-size:22px;margin-top:10px">تغيير الزيت</div>
+      <div class="label" id="oilTxt">لسه ما اتسجلش</div>
+      <div class="progress warn"><i id="oilBar" style="width:0%"></i></div>
+      <button class="cta ghost" onclick="openSheet('oil')">سجّل تغيير زيت</button>
+    </div>
+    <div class="card">
+      <span class="ic b"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/><path d="M12 3v5.5M12 15.5V21M3 12h5.5M15.5 12H21"/></svg></span>
+      <div class="num" style="font-size:22px;margin-top:10px">الكاوتش</div>
+      <div class="label" id="tyreTxt">لسه ما اتسجلش</div>
+      <div class="progress"><i id="tyreBar" style="width:0%"></i></div>
+      <button class="cta ghost" onclick="openSheet('tyre')">سجّل كاوتش</button>
+    </div>
+  </div>
+  <button class="row" onclick="openSheet('expense')">
+    <span class="ic"><svg viewBox="0 0 24 24"><path d="M5 4h14v16l-2.3-1.6L14.4 20l-2.4-1.6L9.6 20l-2.3-1.6L5 20V4Z"/><path d="M9 9h6M9 13h6"/></svg></span>
+    <span style="flex:1"><span class="t">مصروفات العربية</span><div class="d">بنزين · صيانة · غسيل · أي مصروف</div></span><span class="pill">سجّل</span>
+  </button>
+  <button class="row" onclick="openSheet('docs')">
+    <span class="ic"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span>
+    <span style="flex:1"><span class="t">ورق العربية والرخصة</span><div class="d">تنبيه قبل ما أي ورقة تخلص</div></span><span class="pill">شوف</span>
+  </button>
+  <button class="cta red" onclick="openSheet('breakdown')">عطل طارئ — بلّغ دلوقتي</button>
+  <p class="sub cen mt">العطل الطارئ يبلّغ الإدارة والركاب ويوقف بيع الكراسي لحد ما يتحل.</p>
+</section>
+
+<!-- فلوسي -->
+<section class="screen" id="scr-money">
+  <h1>فلوسي</h1>
+  <p class="sub">الأرباح وموقفك له / عليه — نفس أرقام الإدارة عنك بالظبط.</p>
+  <div class="hero">
+    <div class="label" style="color:#bbf7d0">الصافي</div>
+    <div class="big" id="netMoney">لسه ما اتسجلش</div>
+    <div class="route" style="font-size:16px">أول رحلة تخلص وتتسوى هتظهر هنا</div>
+  </div>
+  <div class="grid mt">
+    <div class="card"><div class="label">ليك عند جوّه</div><div class="num">—</div><div class="label">من الدفع الأونلاين</div></div>
+    <div class="card"><div class="label">عليك لجوّه</div><div class="num">—</div><div class="label">نسبة جوّه من الكاش</div></div>
+    <div class="card"><div class="label">كاش في إيدك</div><div class="num" id="cashHand">300 ج</div><div class="label">كرسيين كاش في الرحلة دي</div></div>
+    <div class="card"><div class="label">معدل التحرك</div><div class="num">—</div><div class="label">رحلات / كيلومترات / دخل</div></div>
+  </div>
+  <h1 style="font-size:20px">رحلاتك وفلوسها</h1>
+  <div id="tripMoney"></div>
+  <button class="cta ghost" onclick="toast('التسويات بتظهر هنا صفحة صفحة بعد أول تسوية')">التسويات</button>
+</section>
+</main>
+
+<footer id="nav" class="hide"></footer>
+
+<div class="decision" id="decision" role="alertdialog" aria-label="كارد قرار">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+    <span class="badge y">خط طنطا</span><span class="pill y">قرار سريع</span>
+  </div>
+  <div class="big" style="font-size:30px;margin-top:12px">حد هيركب في الطريق</div>
+  <p class="mut" style="margin:4px 0 0;line-height:1.7">من بركة السبع لطنطا · كرسي 7 فاضي · كاش 150 ج</p>
+  <div class="acts">
+    <button class="rej" onclick="decide(false)">مش هقدر</button>
+    <button class="acc" onclick="decide(true)">أيوه، هركّبه</button>
+  </div>
+</div>
+
+<dialog id="sheet"><div class="dlg" id="sheetBody"></div></dialog>
+<div class="toast" id="toast"></div>
+<script>
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{const v=localStorage.getItem('gowwa-driver-template:'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('gowwa-driver-template:'+k,JSON.stringify(v))}catch(e){}}};
+let toastT;
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),3200);if(navigator.vibrate)navigator.vibrate(25)}
+function busy(btn,label,fn){if(!btn)return fn();const old=btn.innerHTML;btn.disabled=true;btn.innerHTML='<span class="spin"></span>'+(label||'ثواني…');setTimeout(()=>{btn.disabled=false;btn.innerHTML=old;fn&&fn()},650)}
+
+/* الفوتر */
+const TABS=[
+ ['trip','رحلتي','<path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11Z"/><circle cx="12" cy="10" r="2.6"/>'],
+ ['seats','كراسي','<path d="M7 4v9h10"/><path d="M7 13h11a2 2 0 0 1 2 2v1H7"/><path d="M7 20v-4M18 20v-4"/>'],
+ ['alerts','تنبيهات','<path d="M18 16v-5a6 6 0 1 0-12 0v5l-2 3h16l-2-3Z"/><path d="M10 21a2.2 2.2 0 0 0 4 0"/>'],
+ ['car','عربيتي','<path d="M4 16V8a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v8"/><path d="M3 16h18v3h-2.5M3 19h2.5"/><circle cx="7.5" cy="19" r="1.6"/><circle cx="16.5" cy="19" r="1.6"/><path d="M4 11.5h16"/>'],
+ ['money','فلوسي','<rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18M16.5 15h.5"/>']
+];
+let alerts=[
+ {icon:'🙋',t:'حد هيركب في الطريق',d:'بركة السبع ← طنطا · كرسي 7',seen:false,kind:'قرار'},
+ {icon:'💺',t:'حجز جديد',d:'كرسي 3 اتحجز ودفع أونلاين',seen:false,kind:'حجز'},
+ {icon:'🛣️',t:'تنبيه طريق',d:'زحمة قبل قويسنا — خد بالك',seen:true,kind:'طريق'},
+ {icon:'🔧',t:'صيانة قربت',d:'تغيير الزيت قرب يستحق',seen:true,kind:'صيانة'}
+];
+function renderNav(){
+ $('nav').innerHTML=TABS.map(t=>{
+  const n=t[0]==='alerts'?alerts.filter(a=>!a.seen).length:0;
+  return `<button data-tab="${t[0]}" onclick="go('${t[0]}')"><svg viewBox="0 0 24 24">${t[2]}</svg>${t[1]}${n?`<span class="dotn">${n}</span>`:''}</button>`}).join('');
+}
+function go(id){
+ document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id==='scr-'+id));
+ document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===id));
+ window.scrollTo({top:0,behavior:'smooth'});
+}
+function doLogin(btn){
+ const ph=$('loginPhone').value.replace(/[^\d+]/g,'');
+ if(ph.length<10){toast('اكتب رقم موبايلك صح الأول');return}
+ busy(btn,'بنفتح رحلتك…',()=>{$('nav').classList.remove('hide');renderNav();go('trip');toast('أهلًا بيك — دي رحلتك الجاية')});
+}
+
+/* رحلتي: ماكينة الحالة */
+const STATIONS=['نادي النرجس — كارما 1','مستشفى الياسمين — كارما 2','فندق الياسمين — كارما 2','بنها','قويسنا','بركة السبع','طنطا'];
+const FLOW=[
+ {state:'مجدولة',btn:'جاهز للصعود',station:0,board:3,alight:0,msg:'العربية جاهزة للصعود — الركاب اتبلغوا'},
+ {state:'بيصعّد الركاب',btn:'اتحركت',station:0,board:3,alight:0,msg:'اتحركت — اللوكيشن بيتبعت كل دقيقة حوالين التحرك'},
+ {state:'في الطريق',btn:'وصلت مستشفى الياسمين',station:1,board:2,alight:0,msg:'وصلت المحطة — اللي هيركبوا اتبلغوا'},
+ {state:'واقف في محطة',btn:'اتحركت منها',station:1,board:0,alight:0,msg:'اتحركت — اللوكيشن كل ٥ دقايق في الطريق'},
+ {state:'في الطريق',btn:'وصلت فندق الياسمين',station:2,board:0,alight:1,msg:'وصلت المحطة'},
+ {state:'واقف في محطة',btn:'اتحركت منها',station:2,board:0,alight:0,msg:'اتحركت ناحية بنها'},
+ {state:'في الطريق',btn:'وصلت بنها',station:3,board:1,alight:1,msg:'وصلت بنها'},
+ {state:'واقف في محطة',btn:'اتحركت منها',station:3,board:0,alight:0,msg:'اتحركت ناحية قويسنا'},
+ {state:'في الطريق',btn:'وصلت قويسنا',station:4,board:0,alight:1,msg:'وصلت قويسنا'},
+ {state:'واقف في محطة',btn:'اتحركت منها',station:4,board:0,alight:0,msg:'اتحركت ناحية بركة السبع'},
+ {state:'في الطريق',btn:'وصلت بركة السبع',station:5,board:1,alight:0,msg:'وصلت بركة السبع'},
+ {state:'واقف في محطة',btn:'اتحركت منها',station:5,board:0,alight:0,msg:'آخر حتة — طنطا'},
+ {state:'في الطريق',btn:'وصلت طنطا — خلصت',station:6,board:0,alight:5,msg:'الرحلة خلصت — فلوسك في «فلوسي»'},
+ {state:'خلصت',btn:'شوف فلوس الرحلة',station:6,board:0,alight:0,msg:''}
+];
+let flowI=store.get('flow',0);
+function renderFlow(){
+ const f=FLOW[Math.min(flowI,FLOW.length-1)];
+ $('tripState').textContent=f.state;
+ $('nextStepBtn').textContent=f.btn;
+ $('nextStation').textContent=STATIONS[f.station];
+ $('boardN').textContent=f.board;$('alightN').textContent=f.alight;
+ $('stationSteps').innerHTML=STATIONS.map((s,i)=>`<div class="st ${i<f.station?'done':i===f.station?'now':''}"><div class="dot"></div><div class="nm">${s.split(' — ')[0].replace('مستشفى ','').replace('فندق ','')}</div></div>`).join('');
+ $('locRule').textContent=flowI<3?'كل دقيقة حوالين التحرك · كل ٥ دقايق في الطريق':'كل ٥ دقايق في الطريق · إرسال فوري عند كل خطوة';
+}
+function nextStep(btn){
+ if(flowI>=FLOW.length-1){go('money');return}
+ busy(btn,'بيتسجل…',()=>{flowI++;store.set('flow',flowI);renderFlow();const m=FLOW[flowI].msg;if(m)toast(m);$('locAge').textContent='دلوقتي'});
+}
+
+/* كارد القرار */
+function showDecision(){$('decision').classList.add('show');if(navigator.vibrate)navigator.vibrate([60,40,60])}
+function decide(ok){
+ $('decision').classList.remove('show');
+ alerts[0].seen=true;renderNav();renderAlerts();
+ if(ok){setSeat(7,'cashdue');toast('تمام — كرسي 7 بقى محجوز لراكب الطريق');go('seats')}
+ else toast('تمام — بلّغنا الإدارة إنك مش هتقدر');
+}
+
+/* الكراسي */
+let vehicle=14;
+let seats=store.get('seats14',{3:'paid',4:'paid',5:'paid',6:'cashdue',8:'cashdue'});
+let seats28=store.get('seats28',{3:'paid',4:'paid',9:'cashdue',12:'paid',15:'cashdue'});
+const SEAT_TXT={paid:'مدفوع',cashdue:'كاش عليه',cashgot:'كاش اتاخد',boarded:'ركب',free:'فاضي'};
+function curSeats(){return vehicle===14?seats:seats28}
+function saveSeats(){store.set(vehicle===14?'seats14':'seats28',curSeats())}
+function setSeat(n,st){const s=curSeats();if(st==='free')delete s[n];else s[n]=st;saveSeats();renderSeats()}
+function setVehicle(n,btn){
+ vehicle=n;
+ $('seg14').classList.toggle('on',n===14);$('seg28').classList.toggle('on',n===28);
+ $('busName').textContent=n===14?'عربية 14 راكب — سواق جنبه 2 وورا أربع كنبات ×3':'ميني باص 28 — صفين وممر في النص';
+ renderSeats();
+}
+function seatBtn(n){
+ const st=curSeats()[n]||'free';
+ return `<button class="seat ${st==='free'?'':st}" onclick="seatTap(${n})">${n}<small>${SEAT_TXT[st]}</small></button>`;
+}
+function renderSeats(){
+ let html='';
+ if(vehicle===14){
+  html+=`<div class="bench" style="grid-template-columns:1fr 1fr 1fr">${seatBtn(1)}${seatBtn(2)}<div class="aisle">باب</div></div>`;
+  for(let r=0;r<4;r++){const a=3+r*3;html+=`<div class="bench">${seatBtn(a)}${seatBtn(a+1)}${seatBtn(a+2)}</div>`}
+ }else{
+  html+=`<div class="bench4">${seatBtn(1)}${seatBtn(2)}<div class="aisle">ممر</div><div class="aisle">باب</div><div class="aisle"></div></div>`;
+  for(let r=0;r<6;r++){const a=3+r*4;html+=`<div class="bench4">${seatBtn(a)}${seatBtn(a+1)}<div class="aisle">ممر</div>${seatBtn(a+2)}${seatBtn(a+3)}</div>`}
+  html+=`<div class="bench" style="grid-template-columns:repeat(5,1fr)">${[27,28].map(seatBtn).join('')}<div class="aisle"></div><div class="aisle"></div><div class="aisle"></div></div>`;
+ }
+ $('seatMap').innerHTML=html;
+ const vals=Object.values(curSeats());
+ const paid=vals.filter(v=>v==='paid'||v==='boarded').length;
+ const cash=vals.filter(v=>v==='cashdue').length;
+ const free=vehicle-Object.keys(curSeats()).length;
+ $('paidN').textContent=paid;$('cashN').textContent=cash;$('freeN2').textContent=free;
+ $('freeN').textContent=free;$('soldN').textContent=vehicle-free;
+ $('cashHand').textContent=(cash*150)+' ج';
+}
+function seatTap(n){
+ const st=curSeats()[n]||'free';
+ if(st==='free')openSheet('walkin',n);
+ else if(st==='cashdue')openSheet('cashdue',n);
+ else if(st==='paid')openSheet('paid',n);
+ else openSheet('boarded',n);
+}
+
+/* التنبيهات */
+function renderAlerts(){
+ $('alertList').innerHTML=alerts.map((a,i)=>`
+  <button class="row" onclick="alertTap(${i})" style="${a.seen?'opacity:.62':''}">
+   <span class="ic ${a.kind==='قرار'?'y':a.kind==='طريق'?'r':''}"><span style="font-size:22px">${a.icon}</span></span>
+   <span style="flex:1"><span class="t">${a.t}</span><div class="d">${a.d}</div></span>
+   ${a.seen?'<span class="pill">اتشاف</span>':'<span class="pill y">جديد</span>'}
+  </button>`).join('');
+}
+function alertTap(i){
+ alerts[i].seen=true;renderNav();renderAlerts();
+ if(i===0)showDecision();else toast('اتعلّم إنه اتشاف');
+}
+function markAllSeen(){alerts.forEach(a=>a.seen=true);renderNav();renderAlerts();toast('الكل اتعلّم إنه اتشاف')}
+let muted=store.get('muted',false);
+function toggleMute(btn){muted=!muted;store.set('muted',muted);btn.textContent=muted?'الصوت مكتوم':'الصوت شغال';toast(muted?'كتمنا صوت التنبيهات':'الصوت رجع شغال')}
+const ROAD=[['زحمة','🚗'],['حادث','⚠️'],['طريق مقفول','⛔'],['مطر','🌧️'],['عطل','🔧'],['حد هيركب','🙋']];
+function renderRoad(){
+ $('roadBtns').innerHTML=ROAD.map(r=>`<button class="card" style="color:var(--txt);text-align:center" onclick="roadReport('${r[0]}')"><div style="font-size:30px">${r[1]}</div><div class="t" style="font-weight:900;margin-top:6px">${r[0]}</div></button>`).join('');
+}
+function roadReport(kind){
+ alerts.unshift({icon:'🛣️',t:'بلاغك: '+kind,d:'وصل الإدارة والركاب المعنيين',seen:true,kind:'طريق'});
+ renderAlerts();toast('بلاغ «'+kind+'» اتبعت للإدارة والركاب');
+}
+
+/* عربيتي وفلوسي */
+function carSeg(btn,name){btn.parentElement.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===btn));toast('بتشوف إدارة الـ'+name)}
+function renderMoney(){
+ const rows=[
+  ['خط طنطا — النهاردة 4:00 العصر','5 كراسي · كاش في إيدك 300 ج','شغالة'],
+  ['رجوع طنطا — بكرة 4:00 الفجر','لسه ما اتسجلش','مجدولة'],
+  ['خط إسكندرية — الخميس 3:00 العصر','الموقف — إسكندرية','مجدولة'],
+  ['رجوع إسكندرية — السبت 5:00 الفجر','من الموقف — إسكندرية','مجدولة']
+ ];
+ $('tripMoney').innerHTML=rows.map(r=>`<div class="row"><span style="flex:1"><span class="t">${r[0]}</span><div class="d">${r[1]}</div></span><span class="pill">${r[2]}</span></div>`).join('');
+}
+
+/* الشيتات والخطوات */
+function sheet(html){$('sheetBody').innerHTML=html;$('sheet').showModal()}
+function closeSheet(){$('sheet').close()}
+function info(t,b){sheet(`<h2>${t}</h2><p>${b}</p><button class="cta" onclick="closeSheet()">تمام</button>`)}
+let walk={seat:0,stop:'',pay:''};
+function openSheet(kind,arg){
+ if(kind==='forgot')sheet(`<h2>نسيت كلمة المرور؟</h2><p>هنبعت رمز استعادة على موبايلك، تعيّن كلمة جديدة وتدخل على طول.</p><label class="label">رقم الموبايل</label><input inputmode="tel" placeholder="01xxxxxxxxx"><button class="cta" onclick="busy(this,'بنبعت الرمز…',()=>sheetCode())">ابعت الرمز</button><button class="cta ghost" onclick="closeSheet()">رجوع</button>`);
+ else if(kind==='onboard')sheet(`<h2>التطبيق في ٣ شاشات</h2><p>١) <b>رحلتي</b> — خطوتك الجاية زرار واحد كبير.<br>٢) <b>كراسي</b> — مين دفع ومين لسه، وضغط الكرسي خطوات.<br>٣) <b>فلوسي</b> — ليك وعليك والصافي من التسوية.</p><button class="cta" onclick="closeSheet()">تمام، فهمت</button>`);
+ else if(kind==='verify')sheet(`<h2>تحقق من تذكرة</h2><p>امسح QR العميل بالكاميرا، أو اكتب رقم موبايله. في الرحلة القائمة أو رحلة تختارها.</p><button class="cta grn" onclick="busy(this,'بنفتح الكاميرا…',()=>verifyResult())">افتح كاميرا QR</button><label class="label">أو رقم موبايل العميل</label><input inputmode="tel" placeholder="01xxxxxxxxx"><button class="cta" onclick="busy(this,'بنتحقق…',()=>verifyResult())">تحقق بالرقم</button><button class="cta ghost" onclick="closeSheet()">رجوع</button>`);
+ else if(kind==='walkinQr')sheet(`<h2>QR للعميل</h2><p>العميل يمسحه، يكمل بياناته ويدفع، والكرسي يتحجز باسمه.</p><div class="qr">${qrSvg()}</div><button class="cta" onclick="closeSheet();toast('الكرسي اتحجز للعميل بعد ما كمل بياناته')">تمام</button>`);
+ else if(kind==='walkin'){walk={seat:arg,stop:'',pay:''};walkStep1()}
+ else if(kind==='cashdue')sheet(`<h2>كرسي ${arg} — كاش عليه</h2><p>الراكب هيدفع 150 ج كاش. استلمت وصعّدته؟ ولا ما جاش بعد مهلتك؟</p><button class="cta grn" onclick="setSeat(${arg},'boarded');closeSheet();toast('استلمت الكاش وصعد — كرسي ${arg} ركب')">استلمت كاش وصعد</button><button class="cta ghost" onclick="noShow(${arg})">ما جاش — عدم حضور</button><button class="cta ghost" onclick="closeSheet()">رجوع</button>`);
+ else if(kind==='paid')sheet(`<h2>كرسي ${arg} — مدفوع أونلاين</h2><p>الدفع مؤكد. صعّده بعد ما تتحقق من تذكرته.</p><button class="cta grn" onclick="setSeat(${arg},'boarded');closeSheet();toast('كرسي ${arg} ركب')">صعد</button><button class="cta ghost" onclick="noShow(${arg})">ما جاش — عدم حضور</button><button class="cta ghost" onclick="closeSheet()">رجوع</button>`);
+ else if(kind==='boarded')sheet(`<h2>كرسي ${arg} — راكب</h2><p>لو نزل هنا الكرسي يفضى في الطريق ويركب حد تاني.</p><button class="cta" onclick="setSeat(${arg},'free');closeSheet();toast('كرسي ${arg} فضى في الطريق')">نازل هنا — فضّي الكرسي</button><button class="cta ghost" onclick="closeSheet()">رجوع</button>`);
+ else if(kind==='odo')sheet(`<h2>قراية العداد</h2><p>اكتب قراية العداد دلوقتي بالكيلومتر.</p><input id="odoIn" inputmode="numeric" placeholder="مثال: 184250"><button class="cta" onclick="saveOdo()">سجّل</button><button class="cta ghost" onclick="closeSheet()">رجوع</button>`);
+ else if(kind==='oil')sheet(`<h2>تغيير الزيت</h2><p>سجّل آخر تغيير، وهننبهك قبل ما يستحق تاني.</p><label class="label">العداد وقت التغيير</label><input id="oilIn" inputmode="numeric" placeholder="كيلومتر"><label class="label">التغيير الجاي بعد كام كيلو؟</label><input id="oilNext" inputmode="numeric" value="5000"><button class="cta" onclick="saveOil()">سجّل تغيير الزيت</button><button class="cta ghost" onclick="closeSheet()">رجوع</button>`);
+ else if(kind==='tyre')sheet(`<h2>الكاوتش</h2><p>سجّل آخر تغيير أو تدوير، وهننبهك قبل ما يستحق.</p><label class="label">العداد وقتها</label><input id="tyreIn" inputmode="numeric" placeholder="كيلومتر"><button class="cta" onclick="saveTyre()">سجّل الكاوتش</button><button class="cta ghost" onclick="closeSheet()">رجوع</button>`);
+ else if(kind==='expense')sheet(`<h2>مصروف عربية</h2><p>خطوة واحدة: نوع المصروف والمبلغ.</p><select id="expKind"><option>بنزين</option><option>صيانة</option><option>غسيل</option><option>كاوتش</option><option>غيره</option></select><input id="expAmt" inputmode="numeric" placeholder="المبلغ بالجنيه"><button class="cta" onclick="closeSheet();toast('المصروف اتسجل في عربيتي وفلوسي')">سجّل المصروف</button><button class="cta ghost" onclick="closeSheet()">رجوع</button>`);
+ else if(kind==='docs')sheet(`<h2>ورق العربية والرخصة</h2><p>لسه ما اتسجلش. سجّل تواريخ الانتهاء وهننبهك قبلها بوقت كفاية.</p><button class="cta" onclick="closeSheet();toast('هنسجل الورق من إدارة العربية')">سجّل الورق</button><button class="cta ghost" onclick="closeSheet()">رجوع</button>`);
+ else if(kind==='breakdown')sheet(`<h2>عطل طارئ</h2><p>هنبلّغ الإدارة والركاب دلوقتي ونوقف بيع الكراسي لحد ما العطل يتحل. متأكد؟</p><button class="cta red" onclick="closeSheet();alerts.unshift({icon:'🚨',t:'عطل طارئ اتبلغ',d:'الإدارة والركاب اتبلغوا وبيع الكراسي وقف',seen:false,kind:'قرار'});renderNav();renderAlerts();toast('اتبلغ العطل — الإدارة والركاب عرفوا')">أيوه، بلّغ العطل</button><button class="cta ghost" onclick="closeSheet()">رجوع</button>`);
+}
+function sheetCode(){sheet(`<h2>رمز الاستعادة</h2><p>اكتب الرمز اللي وصلك، وبعده كلمة مرور جديدة وتدخل على طول.</p><input inputmode="numeric" placeholder="الرمز"><input type="password" placeholder="كلمة مرور جديدة"><button class="cta" onclick="busy(this,'بنعيّن الكلمة…',()=>{closeSheet();toast('كلمتك اتغيرت — سجّل دخولك')})">عيّن وادخل</button><button class="cta ghost" onclick="toast('بعتنا رمز جديد')">ابعت الرمز تاني</button>`)}
+function verifyResult(){sheet(`<div class="cen"><div style="font-size:64px">✅</div><h2>تذكرة صح — كرسي 3</h2><p>مدفوع أونلاين · نادي النرجس ← طنطا</p></div><button class="cta grn" onclick="setSeat(3,'boarded');closeSheet();toast('كرسي 3 صعد')">صعّده</button><button class="cta ghost" onclick="closeSheet()">رجوع</button>`)}
+function noShow(n){sheet(`<h2>عدم حضور — كرسي ${n}</h2><p>مهلة انتظارك 10 دقايق. التأكيد بعد ما المهلة تخلص، والكرسي يفضى لحد في الطريق.</p><button class="cta" onclick="setSeat(${n},'free');closeSheet();toast('اتسجل عدم حضور وكرسي ${n} فضى')">أكد عدم الحضور</button><button class="cta ghost" onclick="closeSheet()">لسه هستنى</button>`)}
+function walkStep1(){
+ const stops=['بنها','قويسنا','بركة السبع','طنطا'];
+ sheet(`<h2>حجز داخل — كرسي ${walk.seat}</h2><p>خطوة ١ من ٣: نازل فين؟</p>${stops.map(s=>`<button class="opt" onclick="walk.stop='${s}';walkStep2()"><span>${s}</span><span class="pill">150 ج</span></button>`).join('')}<button class="cta ghost" onclick="closeSheet()">رجوع</button>`);
+}
+function walkStep2(){
+ sheet(`<h2>حجز داخل — كرسي ${walk.seat}</h2><p>خطوة ٢ من ٣: هيدفع إزاي؟ نازل ${walk.stop} بـ150 ج.</p>
+ <button class="opt" onclick="walk.pay='cashdue';walkStep3()"><span>كاش معايا</span><span class="pill y">150 ج</span></button>
+ <button class="opt" onclick="walk.pay='paid';walkStep3()"><span>أونلاين — يمسح QR ويدفع</span><span class="pill g">فيزا / Apple Pay</span></button>
+ <button class="cta ghost" onclick="walkStep1()">رجوع</button>`);
+}
+function walkStep3(){
+ sheet(`<h2>تأكيد الحجز الداخلي</h2><p>خطوة ٣ من ٣: كرسي ${walk.seat} · نازل ${walk.stop} · ${walk.pay==='paid'?'أونلاين':'كاش'} 150 ج. الاسم والموبايل اختياري.</p>
+ <input placeholder="اسم الراكب (اختياري)"><input inputmode="tel" placeholder="موبايل الراكب (اختياري)">
+ <button class="cta grn" onclick="busy(this,'بيتحجز…',()=>{setSeat(${walk.seat},'${walk.pay}');closeSheet();toast('كرسي ${walk.seat} اتحجز — نازل ${walk.stop}')})">أكد الحجز</button>
+ <button class="cta ghost" onclick="walkStep2()">رجوع</button>`);
+}
+function qrSvg(){
+ let cells='';let seed=7;
+ for(let y=0;y<12;y++)for(let x=0;x<12;x++){seed=(seed*31+17)%97;if(seed%2)cells+=`<rect x="${x*10}" y="${y*10}" width="10" height="10" fill="#0c2417"/>`}
+ return `<svg viewBox="0 0 120 120" width="158" height="158">${cells}<rect x="0" y="0" width="30" height="30" fill="#fff"/><rect x="4" y="4" width="22" height="22" fill="#0c2417"/><rect x="90" y="0" width="30" height="30" fill="#fff"/><rect x="94" y="4" width="22" height="22" fill="#0c2417"/><rect x="0" y="90" width="30" height="30" fill="#fff"/><rect x="4" y="94" width="22" height="22" fill="#0c2417"/></svg>`;
+}
+function saveOdo(){const v=$('odoIn').value.trim();if(!v){toast('اكتب قراية العداد');return}$('odo').textContent=Number(v).toLocaleString('ar-EG')+' كم';store.set('odo',v);closeSheet();toast('قراية العداد اتسجلت')}
+function saveOil(){const v=$('oilIn').value.trim();if(!v){toast('اكتب العداد وقت التغيير');return}$('oilTxt').textContent='آخر تغيير عند '+Number(v).toLocaleString('ar-EG')+' كم · الجاي بعد '+($('oilNext').value||5000)+' كم';$('oilBar').style.width='18%';closeSheet();toast('تغيير الزيت اتسجل وهننبهك قبل الاستحقاق')}
+function saveTyre(){const v=$('tyreIn').value.trim();if(!v){toast('اكتب العداد وقتها');return}$('tyreTxt').textContent='آخر تسجيل عند '+Number(v).toLocaleString('ar-EG')+' كم';$('tyreBar').style.width='24%';closeSheet();toast('الكاوتش اتسجل')}
+
+/* بداية */
+if(store.get('odo',null))$('odo').textContent=Number(store.get('odo')).toLocaleString('ar-EG')+' كم';
+if(muted)$('muteBtn').textContent='الصوت مكتوم';
+renderNav();renderFlow();renderSeats();renderAlerts();renderRoad();renderMoney();
+go('login');
+setInterval(()=>{const el=$('locAge');if(el&&el.textContent==='دلوقتي')el.textContent='دقيقة'},60000);
+</script>
+</body>
+</html>
