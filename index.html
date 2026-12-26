@@ -20,11 +20,9 @@ button{font-family:inherit;cursor:pointer}
 .hpage{font-size:12px;color:var(--yel);font-weight:900}
 .logout{border:1px solid var(--line);background:transparent;color:var(--mut);border-radius:999px;padding:7px 11px;font-weight:850;font-size:12px}
 @media(min-width:900px){.phone{max-width:1080px;padding:22px 28px 128px}.grid{grid-template-columns:repeat(4,1fr)}.grid3{grid-template-columns:repeat(3,1fr)}footer{width:min(640px,calc(100% - 24px))}.hero .big{font-size:56px}.map{height:320px}.bus{max-width:640px;margin-inline:auto}.login{max-width:460px;margin-inline:auto}}
-@media(max-width:380px){.big{font-size:36px}.brand{font-size:18px}.ver{display:none}}
+@media(max-width:380px){.big{font-size:36px}.brand{font-size:18px}}
 .brand{font-weight:950;font-size:21px;letter-spacing:-.02em}.brand b{color:var(--yel)}
 .brand small{display:block;font-size:11px;color:var(--mut);font-weight:700}
-.ver{display:flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--line);padding:7px 11px;border-radius:999px;font-size:12px;font-weight:800;color:var(--txt);text-decoration:none}
-.ver i{width:8px;height:8px;border-radius:50%;background:#4ade80;display:block}
 .demo{margin:12px 0 0;background:#ffd21f1a;border:1px dashed #ffd21f66;color:#fde68a;border-radius:14px;padding:9px 12px;font-size:12.5px;font-weight:700}
 .screen{display:none;animation:fade .25s ease}.screen.on{display:block}
 @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
@@ -129,7 +127,6 @@ input:focus,select:focus{outline:2px solid var(--yel);border-color:transparent}
   <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end">
     <span class="hstate" id="hState"><i></i><span id="hStateTxt">مش مسجل دخول</span></span>
     <button class="logout hide" id="logoutBtn" onclick="doLogout()">خروج</button>
-    <a class="ver" href="https://gowwa-mohafzat-companies.vercel.app/apps" target="_blank" rel="noopener"><i></i>فيرجن 1.0.1 · آخر فيرجن</a>
   </div>
 </header>
 <div class="demo">تمبلت كاملة للمراجعة — البيانات اللي فيها توضيحية، وكل زرار وخطوة شغالين جوّه التمبلت.</div>
