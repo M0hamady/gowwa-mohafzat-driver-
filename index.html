@@ -137,6 +137,14 @@ input:focus,select:focus{outline:2px solid var(--yel);border-color:transparent}
   <button class="cta ghost" onclick="openSheet('onboard')">أول مرة؟ شوف التطبيق في ٣ شاشات</button>
 </section>
 
+<!-- اختيار الرحلة -->
+<section class="screen" id="scr-pick">
+  <h1>اختار رحلتك</h1>
+  <p class="sub">أول رحلة موجودة متعلمة ديفولت — دوس عليها أو اختار غيرها، وكل الشغل هيبقى منها.</p>
+  <div id="tripPickList"></div>
+  <button class="cta" id="pickBtn" onclick="confirmPick(this)">افتح الرحلة دي</button>
+</section>
+
 <!-- رحلتي -->
 <section class="screen" id="scr-trip">
   <div class="hero">
@@ -144,9 +152,9 @@ input:focus,select:focus{outline:2px solid var(--yel);border-color:transparent}
       <span class="badge y" id="tripBadge">خط طنطا</span>
       <span class="badge" id="tripState">مجدولة</span>
     </div>
-    <div class="k mt">رحلتك الجاية · النهاردة</div>
-    <div class="big">4:00 العصر</div>
-    <div class="route">العاصمة (الكيان سيتي) ← طنطا</div>
+    <div class="k mt" id="tripWhen">رحلتك الجاية · النهاردة</div>
+    <div class="big" id="tripTime">4:00 العصر</div>
+    <div class="route" id="tripRoute">العاصمة (الكيان سيتي) ← طنطا</div>
     <div class="steps" id="stationSteps"></div>
   </div>
 
@@ -183,10 +191,11 @@ input:focus,select:focus{outline:2px solid var(--yel);border-color:transparent}
 
   <div class="grid mt">
     <div class="card"><div class="label">رحلات النهاردة</div><div class="num">2</div><div class="label">ذهاب طنطا · عودة الفجر</div></div>
-    <div class="card"><div class="label">كراسي اتباعت</div><div class="num" id="soldN">5</div><div class="label">من 14 في الرحلة دي</div></div>
+    <div class="card"><div class="label">محجوز / باقي</div><div class="num"><span id="soldN">5</span> / <span id="freeN3">9</span></div><div class="label" id="capTxt">من 14 في الرحلة دي</div></div>
     <div class="card"><div class="label">مهلة انتظارك</div><div class="num">10د</div><div class="label">إنت اللي محددها</div></div>
-    <div class="card"><div class="label">معدل التحرك</div><div class="num">—</div><div class="label">لسه ما اتسجلش</div></div>
+    <div class="card"><div class="label">وصلوا وركبوا</div><div class="num" id="arrivedN">0</div><div class="label">من المحجوزين في الرحلة دي</div></div>
   </div>
+  <button class="row" onclick="renderPick();go('pick')"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 7h13M13 3l4 4-4 4M20 17H7M11 13l-4 4 4 4"/></svg></span><span style="flex:1"><span class="t">غيّر الرحلة</span><div class="d">اختار رحلة تانية وكل الشغل يبقى منها</div></span><span class="pill">رحلاتي</span></button>
   <button class="row" onclick="go('alerts')">
     <span class="ic y"><svg viewBox="0 0 24 24"><path d="M12 3 2.5 20h19L12 3Z"/><path d="M12 10v4M12 17.5v.5"/></svg></span>
     <span style="flex:1"><span class="t">بلاغ طريق بضغطة</span><div class="d">زحمة · حادث · طريق مقفول · مطر · عطل</div></span>
@@ -347,28 +356,67 @@ function go(id){
 function doLogin(btn){
  const ph=$('loginPhone').value.replace(/[^\d+]/g,'');
  if(ph.length<10){toast('اكتب رقم موبايلك صح الأول');return}
- busy(btn,'بنفتح رحلتك…',()=>{$('nav').classList.remove('hide');renderNav();go('trip');toast('أهلًا بيك — دي رحلتك الجاية')});
+ busy(btn,'بنفتح رحلاتك…',()=>{$('nav').classList.remove('hide');renderNav();renderPick();go('pick');toast('أول رحلة موجودة متعلمة ديفولت')});
 }
 
 /* رحلتي: ماكينة الحالة */
-const STATIONS=['نادي النرجس — كارما 1','مستشفى الياسمين — كارما 2','فندق الياسمين — كارما 2','بنها','قويسنا','بركة السبع','طنطا'];
-const FLOW=[
- {state:'مجدولة',btn:'جاهز للصعود',station:0,board:3,alight:0,msg:'العربية جاهزة للصعود — الركاب اتبلغوا'},
- {state:'بيصعّد الركاب',btn:'اتحركت',station:0,board:3,alight:0,msg:'اتحركت — اللوكيشن بيتبعت كل دقيقة حوالين التحرك'},
- {state:'في الطريق',btn:'وصلت مستشفى الياسمين',station:1,board:2,alight:0,msg:'وصلت المحطة — اللي هيركبوا اتبلغوا'},
- {state:'واقف في محطة',btn:'اتحركت منها',station:1,board:0,alight:0,msg:'اتحركت — اللوكيشن كل ٥ دقايق في الطريق'},
- {state:'في الطريق',btn:'وصلت فندق الياسمين',station:2,board:0,alight:1,msg:'وصلت المحطة'},
- {state:'واقف في محطة',btn:'اتحركت منها',station:2,board:0,alight:0,msg:'اتحركت ناحية بنها'},
- {state:'في الطريق',btn:'وصلت بنها',station:3,board:1,alight:1,msg:'وصلت بنها'},
- {state:'واقف في محطة',btn:'اتحركت منها',station:3,board:0,alight:0,msg:'اتحركت ناحية قويسنا'},
- {state:'في الطريق',btn:'وصلت قويسنا',station:4,board:0,alight:1,msg:'وصلت قويسنا'},
- {state:'واقف في محطة',btn:'اتحركت منها',station:4,board:0,alight:0,msg:'اتحركت ناحية بركة السبع'},
- {state:'في الطريق',btn:'وصلت بركة السبع',station:5,board:1,alight:0,msg:'وصلت بركة السبع'},
- {state:'واقف في محطة',btn:'اتحركت منها',station:5,board:0,alight:0,msg:'آخر حتة — طنطا'},
- {state:'في الطريق',btn:'وصلت طنطا — خلصت',station:6,board:0,alight:5,msg:'الرحلة خلصت — فلوسك في «فلوسي»'},
- {state:'خلصت',btn:'شوف فلوس الرحلة',station:6,board:0,alight:0,msg:''}
+const TRIPS=[
+ {id:'tanta-out',badge:'خط طنطا',when:'النهاردة · الأحد 27 ديسمبر',time:'4:00 العصر',route:'العاصمة (الكيان سيتي) ← طنطا',vehicle:14,seed:{3:'paid',4:'paid',5:'paid',6:'cashdue',8:'cashdue'},stations:['نادي النرجس — كارما 1','مستشفى الياسمين — كارما 2','فندق الياسمين — كارما 2','بنها','قويسنا','بركة السبع','طنطا']},
+ {id:'tanta-back',badge:'خط طنطا — رجوع',when:'بكرة · الاثنين 28 ديسمبر',time:'4:00 الفجر',route:'طنطا ← العاصمة (الكيان سيتي)',vehicle:14,seed:{2:'paid',7:'cashdue'},stations:['المعرض — طنطا','كوبري قحافة','كوبري فاروق','بركة السبع','قويسنا','بنها','فندق الياسمين — كارما 2','نادي النرجس — كارما 1']},
+ {id:'alex-out',badge:'خط إسكندرية',when:'الخميس 31 ديسمبر',time:'3:00 العصر',route:'العاصمة (الكيان سيتي) ← الموقف — إسكندرية',vehicle:14,seed:{5:'paid'},stations:['نادي النرجس — كارما 1','مستشفى الياسمين — كارما 2','فندق الياسمين — كارما 2','الموقف — إسكندرية']},
+ {id:'alex-back',badge:'خط إسكندرية — رجوع',when:'السبت 2 يناير',time:'5:00 الفجر',route:'الموقف — إسكندرية ← العاصمة (الكيان سيتي)',vehicle:28,seed:{},stations:['الموقف — إسكندرية','فندق الياسمين — كارما 2','مستشفى الياسمين — كارما 2','نادي النرجس — كارما 1']}
 ];
-let flowI=store.get('flow',0);
+let tripI=store.get('tripI',0); if(!TRIPS[tripI])tripI=0;
+let pickI=tripI;
+let STATIONS=TRIPS[tripI].stations;
+function buildFlow(st){
+ const f=[{state:'مجدولة',btn:'جاهز للصعود',station:0,board:3,alight:0,msg:'العربية جاهزة للصعود — الركاب اتبلغوا'},
+ {state:'بيصعّد الركاب',btn:'اتحركت',station:0,board:3,alight:0,msg:'اتحركت — اللوكيشن بيتبعت كل دقيقة حوالين التحرك'}];
+ for(let i=1;i<st.length;i++){
+  const last=i===st.length-1;
+  f.push({state:'في الطريق',btn:(last?'وصلت ':'وصلت ')+st[i].split(' — ')[0]+(last?' — خلصت':''),station:i,board:last?0:1,alight:last?5:1,msg:last?'الرحلة خلصت — فلوسك في «فلوسي»':'وصلت '+st[i].split(' — ')[0]});
+  if(!last)f.push({state:'واقف في محطة',btn:'اتحركت منها',station:i,board:0,alight:0,msg:'اتحركت — اللوكيشن كل ٥ دقايق في الطريق'});
+ }
+ f.push({state:'خلصت',btn:'شوف فلوس الرحلة',station:st.length-1,board:0,alight:0,msg:''});
+ return f;
+}
+let FLOW=buildFlow(STATIONS);
+function tripCounts(t){
+ const saved=store.get('seats-'+t.id+'-'+t.vehicle,null);
+ const map=saved||t.seed;
+ const booked=Object.keys(map).length;
+ const arrived=Object.values(map).filter(v=>v==='boarded').length;
+ return {booked,free:t.vehicle-booked,arrived,cap:t.vehicle};
+}
+function renderPick(){
+ $('tripPickList').innerHTML=TRIPS.map((t,i)=>{const c=tripCounts(t);return `
+ <button class="row" style="${i===pickI?'border-color:var(--yel);background:#ffd21f14':''}" onclick="pickI=${i};renderPick()">
+  <span class="ic ${i===0?'y':''}"><svg viewBox="0 0 24 24"><path d="M4 16V8a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v8"/><path d="M3 16h18v3h-2.5M3 19h2.5"/><circle cx="7.5" cy="19" r="1.6"/><circle cx="16.5" cy="19" r="1.6"/><path d="M4 11.5h16"/></svg></span>
+  <span style="flex:1"><span class="t">${t.route}</span>
+   <div class="d">${t.when} · ${t.time} · ${t.vehicle===28?'ميني باص 28':'عربية 14 راكب'}${i===0?' · أول رحلة موجودة (ديفولت)':''}</div>
+   <div class="d" style="margin-top:6px">محجوز <b style="color:#fff">${c.booked}</b> · باقي <b style="color:#fff">${c.free}</b> كرسي · وصلوا وركبوا <b style="color:#fff">${c.arrived}</b></div></span>
+  ${i===pickI?'<span class="pill y">مختارة</span>':'<span class="pill">اختار</span>'}
+ </button>`}).join('');
+}
+function applyTrip(){
+ const t=TRIPS[tripI];
+ STATIONS=t.stations;FLOW=buildFlow(STATIONS);
+ flowI=store.get('flow-'+t.id,0);if(flowI>=FLOW.length)flowI=0;
+ $('tripBadge').textContent=t.badge;
+ $('tripWhen').textContent='رحلتك المختارة · '+t.when;
+ $('tripTime').textContent=t.time;
+ $('tripRoute').textContent=t.route;
+ setVehicle(t.vehicle);
+ renderFlow();
+}
+function confirmPick(btn){
+ busy(btn,'بنفتح الرحلة…',()=>{
+  tripI=pickI;store.set('tripI',tripI);applyTrip();go('trip');
+  const c=tripCounts(TRIPS[tripI]);
+  toast('محجوز '+c.booked+' · باقي '+c.free+' كرسي · وصلوا '+c.arrived);
+ });
+}
+let flowI=store.get('flow-'+TRIPS[tripI].id,0);
 function renderFlow(){
  const f=FLOW[Math.min(flowI,FLOW.length-1)];
  $('tripState').textContent=f.state;
@@ -380,7 +428,7 @@ function renderFlow(){
 }
 function nextStep(btn){
  if(flowI>=FLOW.length-1){go('money');return}
- busy(btn,'بيتسجل…',()=>{flowI++;store.set('flow',flowI);renderFlow();const m=FLOW[flowI].msg;if(m)toast(m);$('locAge').textContent='دلوقتي'});
+ busy(btn,'بيتسجل…',()=>{flowI++;store.set('flow-'+TRIPS[tripI].id,flowI);renderFlow();const m=FLOW[flowI].msg;if(m)toast(m);$('locAge').textContent='دلوقتي'});
 }
 
 /* كارد القرار */
@@ -394,11 +442,11 @@ function decide(ok){
 
 /* الكراسي */
 let vehicle=14;
-let seats=store.get('seats14',{3:'paid',4:'paid',5:'paid',6:'cashdue',8:'cashdue'});
-let seats28=store.get('seats28',{3:'paid',4:'paid',9:'cashdue',12:'paid',15:'cashdue'});
+let seatsCache={};
+function loadSeats(){const t=TRIPS[tripI];const k=t.id+'-'+vehicle;if(!seatsCache[k])seatsCache[k]=store.get('seats-'+k,vehicle===t.vehicle?{...t.seed}:{});return seatsCache[k]}
 const SEAT_TXT={paid:'مدفوع',cashdue:'كاش عليه',cashgot:'كاش اتاخد',boarded:'ركب',free:'فاضي'};
-function curSeats(){return vehicle===14?seats:seats28}
-function saveSeats(){store.set(vehicle===14?'seats14':'seats28',curSeats())}
+function curSeats(){return loadSeats()}
+function saveSeats(){store.set('seats-'+TRIPS[tripI].id+'-'+vehicle,curSeats())}
 function setSeat(n,st){const s=curSeats();if(st==='free')delete s[n];else s[n]=st;saveSeats();renderSeats()}
 function setVehicle(n,btn){
  vehicle=n;
@@ -428,6 +476,10 @@ function renderSeats(){
  $('paidN').textContent=paid;$('cashN').textContent=cash;$('freeN2').textContent=free;
  $('freeN').textContent=free;$('soldN').textContent=vehicle-free;
  $('cashHand').textContent=(cash*150)+' ج';
+ const arrived=vals.filter(v=>v==='boarded').length;
+ if($('freeN3'))$('freeN3').textContent=free;
+ if($('arrivedN'))$('arrivedN').textContent=arrived;
+ if($('capTxt'))$('capTxt').textContent='من '+vehicle+' في الرحلة دي';
 }
 function seatTap(n){
  const st=curSeats()[n]||'free';
@@ -526,7 +578,7 @@ function saveTyre(){const v=$('tyreIn').value.trim();if(!v){toast('اكتب ال
 /* بداية */
 if(store.get('odo',null))$('odo').textContent=Number(store.get('odo')).toLocaleString('ar-EG')+' كم';
 if(muted)$('muteBtn').textContent='الصوت مكتوم';
-renderNav();renderFlow();renderSeats();renderAlerts();renderRoad();renderMoney();
+renderNav();applyTrip();renderAlerts();renderRoad();renderMoney();renderPick();
 go('login');
 setInterval(()=>{const el=$('locAge');if(el&&el.textContent==='دلوقتي')el.textContent='دقيقة'},60000);
 </script>
