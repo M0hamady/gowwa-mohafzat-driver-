@@ -386,10 +386,11 @@ function doLogin(btn){
 
 /* رحلتي: ماكينة الحالة */
 const TRIPS=[
- {id:'tanta-out',badge:'خط طنطا',when:'النهاردة · الأحد 27 ديسمبر',time:'4:00 العصر',route:'العاصمة (الكيان سيتي) ← طنطا',vehicle:14,seed:{3:'paid',4:'paid',5:'paid',6:'cashdue',8:'cashdue'},stations:[{n:'نادي النرجس — كارما 1',t:'load'},{n:'مستشفى الياسمين — كارما 2',t:'load'},{n:'فندق الياسمين — كارما 2',t:'load'},{n:'بنها',t:'pass'},{n:'قويسنا',t:'pass'},{n:'بركة السبع',t:'pass'},{n:'طنطا',t:'end'}]},
- {id:'tanta-back',badge:'خط طنطا — رجوع',when:'بكرة · الاثنين 28 ديسمبر',time:'4:00 الفجر',route:'طنطا ← العاصمة (الكيان سيتي)',vehicle:14,seed:{2:'paid',7:'cashdue'},stations:[{n:'المعرض — طنطا',t:'load'},{n:'كوبري قحافة',t:'load'},{n:'كوبري فاروق',t:'load'},{n:'بركة السبع',t:'pass'},{n:'قويسنا',t:'pass'},{n:'بنها',t:'pass'},{n:'فندق الياسمين — كارما 2',t:'pass'},{n:'نادي النرجس — كارما 1',t:'end'}]},
- {id:'alex-out',badge:'خط إسكندرية',when:'الخميس 31 ديسمبر',time:'3:00 العصر',route:'العاصمة (الكيان سيتي) ← الموقف — إسكندرية',vehicle:14,seed:{5:'paid'},stations:[{n:'نادي النرجس — كارما 1',t:'load'},{n:'مستشفى الياسمين — كارما 2',t:'load'},{n:'فندق الياسمين — كارما 2',t:'load'},{n:'الموقف — إسكندرية',t:'end'}]},
- {id:'alex-back',badge:'خط إسكندرية — رجوع',when:'السبت 2 يناير',time:'5:00 الفجر',route:'الموقف — إسكندرية ← العاصمة (الكيان سيتي)',vehicle:28,seed:{},stations:[{n:'الموقف — إسكندرية',t:'load'},{n:'فندق الياسمين — كارما 2',t:'pass'},{n:'مستشفى الياسمين — كارما 2',t:'pass'},{n:'نادي النرجس — كارما 1',t:'end'}]}
+ {id:'tanta-out',badge:'خط طنطا',when:'النهاردة · الأحد 27 ديسمبر',time:'4:00 العصر',route:'العاصمة (الكيان سيتي) ← طنطا',vehicle:14,fare:150,seed:{3:'paid',4:'paid',5:'paid',6:'cashdue',8:'cashdue'},stations:[{n:'نادي النرجس — كارما 1',t:'load'},{n:'مستشفى الياسمين — كارما 2',t:'load'},{n:'فندق الياسمين — كارما 2',t:'load'},{n:'بنها',t:'pass'},{n:'قويسنا',t:'pass'},{n:'بركة السبع',t:'pass'},{n:'طنطا',t:'end'}]},
+ {id:'tanta-back',badge:'خط طنطا — رجوع',when:'بكرة · الاثنين 28 ديسمبر',time:'4:00 الفجر',route:'طنطا ← العاصمة (الكيان سيتي)',vehicle:14,fare:150,seed:{2:'paid',7:'cashdue'},stations:[{n:'المعرض — طنطا',t:'load'},{n:'كوبري قحافة',t:'load'},{n:'كوبري فاروق',t:'load'},{n:'بركة السبع',t:'pass'},{n:'قويسنا',t:'pass'},{n:'بنها',t:'pass'},{n:'فندق الياسمين — كارما 2',t:'pass'},{n:'نادي النرجس — كارما 1',t:'end'}]},
+ {id:'alex-sea',badge:'إسكندرية — طريق البحر',when:'الأربع 30 ديسمبر',time:'3:00 العصر',route:'العاصمة (الكيان سيتي) ← المندرة — طريق البحر',vehicle:14,fare:300,wasFare:340,seed:{4:'paid',6:'cashdue'},stations:[{n:'نادي النرجس — كارما 1',t:'load'},{n:'مستشفى الياسمين — كارما 2',t:'load'},{n:'فندق الياسمين — كارما 2',t:'load'},{n:'طريق البحر',t:'pass'},{n:'المندرة — إسكندرية',t:'end'}]},
+ {id:'alex-out',badge:'خط إسكندرية',when:'الخميس 31 ديسمبر',time:'3:00 العصر',route:'العاصمة (الكيان سيتي) ← الموقف — إسكندرية',vehicle:14,fare:150,seed:{5:'paid'},stations:[{n:'نادي النرجس — كارما 1',t:'load'},{n:'مستشفى الياسمين — كارما 2',t:'load'},{n:'فندق الياسمين — كارما 2',t:'load'},{n:'الموقف — إسكندرية',t:'end'}]},
+ {id:'alex-back',badge:'خط إسكندرية — رجوع',when:'السبت 2 يناير',time:'5:00 الفجر',route:'الموقف — إسكندرية ← العاصمة (الكيان سيتي)',vehicle:28,fare:150,seed:{},stations:[{n:'الموقف — إسكندرية',t:'load'},{n:'فندق الياسمين — كارما 2',t:'pass'},{n:'مستشفى الياسمين — كارما 2',t:'pass'},{n:'نادي النرجس — كارما 1',t:'end'}]}
 ];
 let tripI=store.get('tripI',0); if(!TRIPS[tripI])tripI=0;
 let pickI=tripI;
@@ -426,7 +427,7 @@ function renderPick(){
  <button class="row" style="${i===pickI?'border-color:var(--yel);background:#ffd21f14':''}" onclick="pickI=${i};renderPick()">
   <span class="ic ${i===0?'y':''}"><svg viewBox="0 0 24 24"><path d="M4 16V8a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v8"/><path d="M3 16h18v3h-2.5M3 19h2.5"/><circle cx="7.5" cy="19" r="1.6"/><circle cx="16.5" cy="19" r="1.6"/><path d="M4 11.5h16"/></svg></span>
   <span style="flex:1"><span class="t">${t.route}</span>
-   <div class="d">${t.when} · ${t.time} · ${t.vehicle===28?'ميني باص 28':'عربية 14 راكب'}${i===0?' · أول رحلة موجودة (ديفولت)':''}</div>
+   <div class="d">${t.when} · ${t.time} · ${t.vehicle===28?'ميني باص 28':'عربية 14 راكب'} · ${t.fare} ج${t.wasFare?' بدل '+t.wasFare:''}${i===0?' · أول رحلة موجودة (ديفولت)':''}</div>
    <div class="d" style="margin-top:6px">محجوز <b style="color:#fff">${c.booked}</b> · باقي <b style="color:#fff">${c.free}</b> كرسي · وصلوا وركبوا <b style="color:#fff">${c.arrived}</b></div></span>
   ${i===pickI?'<span class="pill y">مختارة</span>':'<span class="pill">اختار</span>'}
  </button>`}).join('');
@@ -508,7 +509,7 @@ function renderSeats(){
  const free=vehicle-Object.keys(curSeats()).length;
  $('paidN').textContent=paid;$('cashN').textContent=cash;$('freeN2').textContent=free;
  $('freeN').textContent=free;$('soldN').textContent=vehicle-free;
- $('cashHand').textContent=(cash*150)+' ج';
+ $('cashHand').textContent=(cash*TRIPS[tripI].fare)+' ج';
  const arrived=vals.filter(v=>v==='boarded').length;
  if($('freeN3'))$('freeN3').textContent=free;
  if($('arrivedN'))$('arrivedN').textContent=arrived;
@@ -553,6 +554,7 @@ function renderMoney(){
  const rows=[
   ['خط طنطا — النهاردة 4:00 العصر','5 كراسي · كاش في إيدك 300 ج','شغالة'],
   ['رجوع طنطا — بكرة 4:00 الفجر','لسه ما اتسجلش','مجدولة'],
+  ['إسكندرية طريق البحر — الأربع 3:00 العصر','المندرة · 300 ج بدل 340','مجدولة'],
   ['خط إسكندرية — الخميس 3:00 العصر','الموقف — إسكندرية','مجدولة'],
   ['رجوع إسكندرية — السبت 5:00 الفجر','من الموقف — إسكندرية','مجدولة']
  ];
@@ -585,16 +587,16 @@ function verifyResult(){sheet(`<div class="cen"><div style="font-size:64px">✅<
 function noShow(n){sheet(`<h2>عدم حضور — كرسي ${n}</h2><p>مهلة انتظارك 10 دقايق. التأكيد بعد ما المهلة تخلص، والكرسي يفضى لحد في الطريق.</p><button class="cta" onclick="setSeat(${n},'free');closeSheet();toast('اتسجل عدم حضور وكرسي ${n} فضى')">أكد عدم الحضور</button><button class="cta ghost" onclick="closeSheet()">لسه هستنى</button>`)}
 function walkStep1(){
  const stops=['بنها','قويسنا','بركة السبع','طنطا'];
- sheet(`<h2>حجز داخل — كرسي ${walk.seat}</h2><p>خطوة ١ من ٣: نازل فين؟</p>${stops.map(s=>`<button class="opt" onclick="walk.stop='${s}';walkStep2()"><span>${s}</span><span class="pill">150 ج</span></button>`).join('')}<button class="cta ghost" onclick="closeSheet()">رجوع</button>`);
+ sheet(`<h2>حجز داخل — كرسي ${walk.seat}</h2><p>خطوة ١ من ٣: نازل فين؟</p>${stops.map(s=>`<button class="opt" onclick="walk.stop='${s}';walkStep2()"><span>${s}</span><span class="pill">${TRIPS[tripI].fare} ج</span></button>`).join('')}<button class="cta ghost" onclick="closeSheet()">رجوع</button>`);
 }
 function walkStep2(){
- sheet(`<h2>حجز داخل — كرسي ${walk.seat}</h2><p>خطوة ٢ من ٣: هيدفع إزاي؟ نازل ${walk.stop} بـ150 ج.</p>
- <button class="opt" onclick="walk.pay='cashdue';walkStep3()"><span>كاش معايا</span><span class="pill y">150 ج</span></button>
+ sheet(`<h2>حجز داخل — كرسي ${walk.seat}</h2><p>خطوة ٢ من ٣: هيدفع إزاي؟ نازل ${walk.stop} بـ${TRIPS[tripI].fare} ج.</p>
+ <button class="opt" onclick="walk.pay='cashdue';walkStep3()"><span>كاش معايا</span><span class="pill y">${TRIPS[tripI].fare} ج</span></button>
  <button class="opt" onclick="walk.pay='paid';walkStep3()"><span>أونلاين — يمسح QR ويدفع</span><span class="pill g">فيزا / Apple Pay</span></button>
  <button class="cta ghost" onclick="walkStep1()">رجوع</button>`);
 }
 function walkStep3(){
- sheet(`<h2>تأكيد الحجز الداخلي</h2><p>خطوة ٣ من ٣: كرسي ${walk.seat} · نازل ${walk.stop} · ${walk.pay==='paid'?'أونلاين':'كاش'} 150 ج. الاسم والموبايل اختياري.</p>
+ sheet(`<h2>تأكيد الحجز الداخلي</h2><p>خطوة ٣ من ٣: كرسي ${walk.seat} · نازل ${walk.stop} · ${walk.pay==='paid'?'أونلاين':'كاش'} ${TRIPS[tripI].fare} ج. الاسم والموبايل اختياري.</p>
  <input placeholder="اسم الراكب (اختياري)"><input inputmode="tel" placeholder="موبايل الراكب (اختياري)">
  <button class="cta grn" onclick="busy(this,'بيتحجز…',()=>{setSeat(${walk.seat},'${walk.pay}');closeSheet();toast('كرسي ${walk.seat} اتحجز — نازل ${walk.stop}')})">أكد الحجز</button>
  <button class="cta ghost" onclick="walkStep2()">رجوع</button>`);
