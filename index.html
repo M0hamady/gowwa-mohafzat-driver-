@@ -169,7 +169,7 @@ input:focus,select:focus{outline:2px solid var(--yel);border-color:transparent}
       <circle cx="362" cy="34" r="10" fill="#ffd21f" stroke="#fff" stroke-width="3"/>
       <g transform="translate(118 158)"><rect x="-17" y="-13" width="34" height="26" rx="8" fill="#ffd21f"/><path d="M-10 4h20M-6-13v17M6-13v17" stroke="#17230a" stroke-width="2.4" fill="none"/><circle cx="-9" cy="15" r="4" fill="#fff"/><circle cx="9" cy="15" r="4" fill="#fff"/></g>
     </svg>
-    <div class="loc">📍 اللوكيشن <b>بيتبعت</b> · آخر إرسال من <span id="locAge">دقيقة</span><br><span class="mut" id="locRule">كل دقيقة حوالين التحرك · كل ٥ دقايق في الطريق</span></div>
+    <div class="loc">📍 آخر لوكيشن اتبعت بضغطة «وصلت» من <span id="locAge">دقيقة</span><br><span class="mut" id="locRule">اللوكيشن بيتبعت لما تضغط «وصلت» بس · مفيش تحديث وانت بتتحرك</span></div>
   </div>
 
   <div class="sheetcard">
@@ -361,21 +361,29 @@ function doLogin(btn){
 
 /* رحلتي: ماكينة الحالة */
 const TRIPS=[
- {id:'tanta-out',badge:'خط طنطا',when:'النهاردة · الأحد 27 ديسمبر',time:'4:00 العصر',route:'العاصمة (الكيان سيتي) ← طنطا',vehicle:14,seed:{3:'paid',4:'paid',5:'paid',6:'cashdue',8:'cashdue'},stations:['نادي النرجس — كارما 1','مستشفى الياسمين — كارما 2','فندق الياسمين — كارما 2','بنها','قويسنا','بركة السبع','طنطا']},
- {id:'tanta-back',badge:'خط طنطا — رجوع',when:'بكرة · الاثنين 28 ديسمبر',time:'4:00 الفجر',route:'طنطا ← العاصمة (الكيان سيتي)',vehicle:14,seed:{2:'paid',7:'cashdue'},stations:['المعرض — طنطا','كوبري قحافة','كوبري فاروق','بركة السبع','قويسنا','بنها','فندق الياسمين — كارما 2','نادي النرجس — كارما 1']},
- {id:'alex-out',badge:'خط إسكندرية',when:'الخميس 31 ديسمبر',time:'3:00 العصر',route:'العاصمة (الكيان سيتي) ← الموقف — إسكندرية',vehicle:14,seed:{5:'paid'},stations:['نادي النرجس — كارما 1','مستشفى الياسمين — كارما 2','فندق الياسمين — كارما 2','الموقف — إسكندرية']},
- {id:'alex-back',badge:'خط إسكندرية — رجوع',when:'السبت 2 يناير',time:'5:00 الفجر',route:'الموقف — إسكندرية ← العاصمة (الكيان سيتي)',vehicle:28,seed:{},stations:['الموقف — إسكندرية','فندق الياسمين — كارما 2','مستشفى الياسمين — كارما 2','نادي النرجس — كارما 1']}
+ {id:'tanta-out',badge:'خط طنطا',when:'النهاردة · الأحد 27 ديسمبر',time:'4:00 العصر',route:'العاصمة (الكيان سيتي) ← طنطا',vehicle:14,seed:{3:'paid',4:'paid',5:'paid',6:'cashdue',8:'cashdue'},stations:[{n:'نادي النرجس — كارما 1',t:'load'},{n:'مستشفى الياسمين — كارما 2',t:'load'},{n:'فندق الياسمين — كارما 2',t:'load'},{n:'بنها',t:'pass'},{n:'قويسنا',t:'pass'},{n:'بركة السبع',t:'pass'},{n:'طنطا',t:'end'}]},
+ {id:'tanta-back',badge:'خط طنطا — رجوع',when:'بكرة · الاثنين 28 ديسمبر',time:'4:00 الفجر',route:'طنطا ← العاصمة (الكيان سيتي)',vehicle:14,seed:{2:'paid',7:'cashdue'},stations:[{n:'المعرض — طنطا',t:'load'},{n:'كوبري قحافة',t:'load'},{n:'كوبري فاروق',t:'load'},{n:'بركة السبع',t:'pass'},{n:'قويسنا',t:'pass'},{n:'بنها',t:'pass'},{n:'فندق الياسمين — كارما 2',t:'pass'},{n:'نادي النرجس — كارما 1',t:'end'}]},
+ {id:'alex-out',badge:'خط إسكندرية',when:'الخميس 31 ديسمبر',time:'3:00 العصر',route:'العاصمة (الكيان سيتي) ← الموقف — إسكندرية',vehicle:14,seed:{5:'paid'},stations:[{n:'نادي النرجس — كارما 1',t:'load'},{n:'مستشفى الياسمين — كارما 2',t:'load'},{n:'فندق الياسمين — كارما 2',t:'load'},{n:'الموقف — إسكندرية',t:'end'}]},
+ {id:'alex-back',badge:'خط إسكندرية — رجوع',when:'السبت 2 يناير',time:'5:00 الفجر',route:'الموقف — إسكندرية ← العاصمة (الكيان سيتي)',vehicle:28,seed:{},stations:[{n:'الموقف — إسكندرية',t:'load'},{n:'فندق الياسمين — كارما 2',t:'pass'},{n:'مستشفى الياسمين — كارما 2',t:'pass'},{n:'نادي النرجس — كارما 1',t:'end'}]}
 ];
 let tripI=store.get('tripI',0); if(!TRIPS[tripI])tripI=0;
 let pickI=tripI;
 let STATIONS=TRIPS[tripI].stations;
 function buildFlow(st){
+ // محطات التحميل بس هي اللي فيها زراير. المرور بيتعرف من التحرك من غير زرار.
+ // اللوكيشن بيتبعت لما يضغط «وصلت» أو أكشن تحميل بس — مفيش تحديث وانت بتتحرك.
  const f=[{state:'مجدولة',btn:'العربية موجودة لتحميل الركاب',station:0,board:3,alight:0,msg:'راح نوتيفيكيشن للركاب: العربية موجودة لتحميل الركاب'},
- {state:'بيصعّد الركاب',btn:'اتحركت',station:0,board:3,alight:0,msg:'اتحركت — اللوكيشن بيتبعت كل دقيقة حوالين التحرك'}];
+ {state:'بيحمّل الركاب',btn:'اتحركت',station:0,board:3,alight:0,msg:'اتحركت — محطات المرور هتتعرف من التحرك'}];
  for(let i=1;i<st.length;i++){
-  const last=i===st.length-1;
-  f.push({state:'في الطريق',btn:(last?'وصلت ':'وصلت ')+st[i].split(' — ')[0]+(last?' — خلصت':''),station:i,board:last?0:1,alight:last?5:1,msg:last?'الرحلة خلصت — فلوسك في «فلوسي»':'وصلت '+st[i].split(' — ')[0]});
-  if(!last)f.push({state:'واقف في محطة',btn:'اتحركت منها',station:i,board:0,alight:0,msg:'اتحركت — اللوكيشن كل ٥ دقايق في الطريق'});
+  const x=st[i],short=x.n.split(' — ')[0];
+  if(x.t==='load'){
+   f.push({state:'في الطريق',btn:'وصلت '+short,station:i,board:2,alight:0,msg:'وصلت '+short+' — اللوكيشن اتبعت بضغطة وصلت'});
+   f.push({state:'واقف بيحمّل',btn:'العربية موجودة لتحميل الركاب',station:i,board:2,alight:0,msg:'راح نوتيفيكيشن للركاب: العربية موجودة لتحميل الركاب في '+short});
+   f.push({state:'بيحمّل الركاب',btn:'اتحركت',station:i,board:0,alight:0,msg:'اتحركت من '+short});
+  }else if(x.t==='end'){
+   f.push({state:'في الطريق',btn:'وصلت '+short+' — خلصت',station:i,board:0,alight:5,msg:'وصلت — اللوكيشن اتبعت بضغطة وصلت والرحلة خلصت'});
+  }
+  // pass: مرور — مفيش زرار، بيتعرف من التحرك
  }
  f.push({state:'خلصت',btn:'شوف فلوس الرحلة',station:st.length-1,board:0,alight:0,msg:''});
  return f;
@@ -421,14 +429,14 @@ function renderFlow(){
  const f=FLOW[Math.min(flowI,FLOW.length-1)];
  $('tripState').textContent=f.state;
  $('nextStepBtn').textContent=f.btn;
- $('nextStation').textContent=STATIONS[f.station];
+ $('nextStation').textContent=STATIONS[f.station].n+(STATIONS[f.station].t==='load'?' · محطة تحميل':'');
  $('boardN').textContent=f.board;$('alightN').textContent=f.alight;
- $('stationSteps').innerHTML=STATIONS.map((s,i)=>`<div class="st ${i<f.station?'done':i===f.station?'now':''}"><div class="dot"></div><div class="nm">${s.split(' — ')[0].replace('مستشفى ','').replace('فندق ','')}</div></div>`).join('');
- $('locRule').textContent=flowI<3?'كل دقيقة حوالين التحرك · كل ٥ دقايق في الطريق':'كل ٥ دقايق في الطريق · إرسال فوري عند كل خطوة';
+ $('stationSteps').innerHTML=STATIONS.map((s,i)=>`<div class="st ${i<f.station?'done':i===f.station?'now':''}"><div class="dot"></div><div class="nm">${s.n.split(' — ')[0].replace('مستشفى ','').replace('فندق ','')}${s.t==='pass'?'<br>مرور':s.t==='load'?'<br>تحميل':''}</div></div>`).join('');
+ $('locRule').textContent='اللوكيشن بيتبعت لما تضغط «وصلت» بس · مفيش تحديث وانت بتتحرك';
 }
 function nextStep(btn){
  if(flowI>=FLOW.length-1){go('money');return}
- busy(btn,'بيتسجل…',()=>{const wasReady=flowI===0;flowI++;if(wasReady){alerts.unshift({icon:'🚐',t:'نوتيفيكيشن راح للركاب',d:'العربية موجودة لتحميل الركاب — '+STATIONS[0],seen:false,kind:'حجز'});renderNav();renderAlerts()}store.set('flow-'+TRIPS[tripI].id,flowI);renderFlow();const m=FLOW[flowI].msg;if(m)toast(m);$('locAge').textContent='دلوقتي'});
+ busy(btn,'بيتسجل…',()=>{const wasReady=FLOW[flowI]&&FLOW[flowI].btn==='العربية موجودة لتحميل الركاب';flowI++;if(wasReady){alerts.unshift({icon:'🚐',t:'نوتيفيكيشن راح للركاب',d:'العربية موجودة لتحميل الركاب — '+STATIONS[FLOW[flowI].station].n,seen:false,kind:'حجز'});renderNav();renderAlerts()}store.set('flow-'+TRIPS[tripI].id,flowI);renderFlow();const m=FLOW[flowI].msg;if(m)toast(m);$('locAge').textContent='دلوقتي'});
 }
 
 /* كارد القرار */
