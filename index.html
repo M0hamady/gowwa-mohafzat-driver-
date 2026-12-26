@@ -182,7 +182,7 @@ input:focus,select:focus{outline:2px solid var(--yel);border-color:transparent}
       <div><div class="num" id="alightN">0</div><div class="label">هينزلوا</div></div>
       <div><div class="num" id="freeN">9</div><div class="label">كرسي فاضي</div></div>
     </div>
-    <button class="cta" id="nextStepBtn" onclick="nextStep(this)">جاهز للصعود</button>
+    <button class="cta" id="nextStepBtn" onclick="nextStep(this)">العربية موجودة لتحميل الركاب</button>
     <div class="grid">
       <button class="cta ghost" onclick="toast('فتحنا اتجاهات خرائط الجهاز للمحطة الجاية')">الاتجاهات</button>
       <button class="cta ghost" onclick="showDecision()">جرّب كارد قرار</button>
@@ -370,7 +370,7 @@ let tripI=store.get('tripI',0); if(!TRIPS[tripI])tripI=0;
 let pickI=tripI;
 let STATIONS=TRIPS[tripI].stations;
 function buildFlow(st){
- const f=[{state:'مجدولة',btn:'جاهز للصعود',station:0,board:3,alight:0,msg:'العربية جاهزة للصعود — الركاب اتبلغوا'},
+ const f=[{state:'مجدولة',btn:'العربية موجودة لتحميل الركاب',station:0,board:3,alight:0,msg:'راح نوتيفيكيشن للركاب: العربية موجودة لتحميل الركاب'},
  {state:'بيصعّد الركاب',btn:'اتحركت',station:0,board:3,alight:0,msg:'اتحركت — اللوكيشن بيتبعت كل دقيقة حوالين التحرك'}];
  for(let i=1;i<st.length;i++){
   const last=i===st.length-1;
@@ -428,7 +428,7 @@ function renderFlow(){
 }
 function nextStep(btn){
  if(flowI>=FLOW.length-1){go('money');return}
- busy(btn,'بيتسجل…',()=>{flowI++;store.set('flow-'+TRIPS[tripI].id,flowI);renderFlow();const m=FLOW[flowI].msg;if(m)toast(m);$('locAge').textContent='دلوقتي'});
+ busy(btn,'بيتسجل…',()=>{const wasReady=flowI===0;flowI++;if(wasReady){alerts.unshift({icon:'🚐',t:'نوتيفيكيشن راح للركاب',d:'العربية موجودة لتحميل الركاب — '+STATIONS[0],seen:false,kind:'حجز'});renderNav();renderAlerts()}store.set('flow-'+TRIPS[tripI].id,flowI);renderFlow();const m=FLOW[flowI].msg;if(m)toast(m);$('locAge').textContent='دلوقتي'});
 }
 
 /* كارد القرار */
