@@ -1,228 +1,26 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>سواقين جوّه محافظات — تمبلت كاملة</title>
-<meta name="description" content="تمبلت كاملة لتطبيق سواقين جوّه محافظات: رحلتي، كراسي، تنبيهات، عربيتي، فلوسي.">
-<link rel="stylesheet" href="src/styles.css">
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>سواقين جوّه محافظات</title>
+<meta name="description" content="أبلكيشن سواقين جوّه محافظات: رحلتي، كراسي، تنبيهات، عربيتي، فلوسي." />
+<meta name="theme-color" content="#0a1f14" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="سواقين جوّه" />
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="icon" href="assets/icon.svg" />
+<link rel="apple-touch-icon" href="assets/icon.svg" />
+<style>
+  html,body,#root{height:100%;margin:0;padding:0;background:#06120c}
+  body{font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;overflow:hidden}
+  #root{display:flex;flex-direction:column}
+</style>
 </head>
 <body>
-<main class="phone">
-<header class="top">
-  <div class="brand">جوّه <b>محافظات</b><small>سواقين جوّه محافظات · <span class="hpage" id="hPage">تسجيل الدخول</span></small></div>
-  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end">
-    <span class="hstate" id="hState"><i></i><span id="hStateTxt">مش مسجل دخول</span></span>
-    <button class="logout hide" id="logoutBtn" onclick="doLogout()">خروج</button>
-  </div>
-</header>
-<div class="demo">تمبلت كاملة للمراجعة — البيانات اللي فيها توضيحية، وكل زرار وخطوة شغالين جوّه التمبلت.</div>
-
-<!-- الدخول -->
-<section class="screen login" id="scr-login">
-  <div class="logo"><svg viewBox="0 0 24 24"><path d="M4 16V7a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v9"/><path d="M3 16h18v3h-2.5M3 19h2.5"/><circle cx="7.5" cy="19" r="1.6"/><circle cx="16.5" cy="19" r="1.6"/><path d="M4 11h16M12 4v7"/></svg></div>
-  <h1 class="cen">أهلًا بيك يا كابتن</h1>
-  <p class="sub cen">سجّل دخولك وهتلاقي رحلتك القائمة أو الجاية على طول.</p>
-  <label class="label">رقم الموبايل</label>
-  <input id="loginPhone" inputmode="tel" placeholder="01xxxxxxxxx" autocomplete="tel">
-  <label class="label">كلمة المرور</label>
-  <input id="loginPass" type="password" placeholder="••••••••" autocomplete="current-password">
-  <button class="cta" id="loginBtn" onclick="doLogin(this)">دخول</button>
-  <button class="cta ghost" onclick="openSheet('forgot')">نسيت كلمة المرور؟</button>
-  <button class="cta ghost" onclick="openSheet('onboard')">أول مرة؟ شوف التطبيق في ٣ شاشات</button>
-</section>
-
-<!-- اختيار الرحلة -->
-<section class="screen" id="scr-pick">
-  <h1>اختار رحلتك</h1>
-  <p class="sub">أول رحلة موجودة متعلمة ديفولت — دوس عليها أو اختار غيرها، وكل الشغل هيبقى منها.</p>
-  <div id="tripPickList"></div>
-  <button class="cta" id="pickBtn" onclick="confirmPick(this)">افتح الرحلة دي</button>
-</section>
-
-<!-- رحلتي -->
-<section class="screen" id="scr-trip">
-  <div class="hero">
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
-      <span class="badge y" id="tripBadge">خط طنطا</span>
-      <span class="badge" id="tripState">مجدولة</span>
-    </div>
-    <div class="k mt" id="tripWhen">رحلتك الجاية · النهاردة</div>
-    <div class="big" id="tripTime">4:00 العصر</div>
-    <div class="route" id="tripRoute">العاصمة (الكيان سيتي) ← طنطا</div>
-    <div class="steps" id="stationSteps"></div>
-  </div>
-
-  <div class="map" aria-label="خريطة الرحلة">
-    <svg viewBox="0 0 400 238" preserveAspectRatio="none">
-      <defs><linearGradient id="rt" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#22c55e"/><stop offset="1" stop-color="#ffd21f"/></linearGradient></defs>
-      <g stroke="#ffffff14"><path d="M0 40h400M0 90h400M0 140h400M0 190h400M50 0v238M120 0v238M190 0v238M260 0v238M330 0v238"/></g>
-      <path d="M40 205 C120 190 130 120 205 112 S320 70 362 34" fill="none" stroke="#ffffff33" stroke-width="10" stroke-linecap="round"/>
-      <path d="M40 205 C120 190 130 120 205 112 S320 70 362 34" fill="none" stroke="url(#rt)" stroke-width="5" stroke-linecap="round" stroke-dasharray="1 0"/>
-      <circle cx="40" cy="205" r="10" fill="#22c55e" stroke="#fff" stroke-width="3"/>
-      <circle cx="205" cy="112" r="8" fill="#0a2015" stroke="#ffd21f" stroke-width="3"/>
-      <circle cx="362" cy="34" r="10" fill="#ffd21f" stroke="#fff" stroke-width="3"/>
-      <g transform="translate(118 158)"><rect x="-17" y="-13" width="34" height="26" rx="8" fill="#ffd21f"/><path d="M-10 4h20M-6-13v17M6-13v17" stroke="#17230a" stroke-width="2.4" fill="none"/><circle cx="-9" cy="15" r="4" fill="#fff"/><circle cx="9" cy="15" r="4" fill="#fff"/></g>
-    </svg>
-    <div class="loc">📍 آخر لوكيشن اتبعت بضغطة «وصلت» من <span id="locAge">دقيقة</span><br><span class="mut" id="locRule">اللوكيشن بيتبعت لما تضغط «وصلت» بس · مفيش تحديث وانت بتتحرك</span></div>
-  </div>
-
-  <div class="sheetcard">
-    <div style="display:flex;justify-content:space-between;align-items:start;gap:10px">
-      <div><div class="label">المحطة الجاية</div><div class="route" id="nextStation">نادي النرجس — كارما 1</div></div>
-      <button class="info" onclick="info('المحطة الجاية','دي أول محطة هتقف فيها. تحتها مين هيركب ومين هينزل وباقي كام كرسي، والزرار الكبير هو خطوتك الجاية بس.')">i</button>
-    </div>
-    <div class="grid3 mt">
-      <div><div class="num" id="boardN">3</div><div class="label">هيركبوا</div></div>
-      <div><div class="num" id="alightN">0</div><div class="label">هينزلوا</div></div>
-      <div><div class="num" id="freeN">9</div><div class="label">كرسي فاضي</div></div>
-    </div>
-    <button class="cta" id="nextStepBtn" onclick="nextStep(this)">العربية موجودة لتحميل الركاب</button>
-    <div class="grid">
-      <button class="cta ghost" onclick="toast('فتحنا اتجاهات خرائط الجهاز للمحطة الجاية')">الاتجاهات</button>
-      <button class="cta ghost" onclick="showDecision()">جرّب كارد قرار</button>
-    </div>
-  </div>
-
-  <div class="grid mt">
-    <div class="card"><div class="label">رحلات النهاردة</div><div class="num">2</div><div class="label">ذهاب طنطا · عودة الفجر</div></div>
-    <div class="card"><div class="label">محجوز / باقي</div><div class="num"><span id="soldN">5</span> / <span id="freeN3">9</span></div><div class="label" id="capTxt">من 14 في الرحلة دي</div></div>
-    <div class="card"><div class="label">مهلة انتظارك</div><div class="num">10د</div><div class="label">إنت اللي محددها</div></div>
-    <div class="card"><div class="label">وصلوا وركبوا</div><div class="num" id="arrivedN">0</div><div class="label">من المحجوزين في الرحلة دي</div></div>
-  </div>
-  <button class="row" onclick="renderPick();go('pick')"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 7h13M13 3l4 4-4 4M20 17H7M11 13l-4 4 4 4"/></svg></span><span style="flex:1"><span class="t">غيّر الرحلة</span><div class="d">اختار رحلة تانية وكل الشغل يبقى منها</div></span><span class="pill">رحلاتي</span></button>
-  <button class="row" onclick="go('alerts')">
-    <span class="ic y"><svg viewBox="0 0 24 24"><path d="M12 3 2.5 20h19L12 3Z"/><path d="M12 10v4M12 17.5v.5"/></svg></span>
-    <span style="flex:1"><span class="t">بلاغ طريق بضغطة</span><div class="d">زحمة · حادث · طريق مقفول · مطر · عطل</div></span>
-    <span class="pill y">تنبيهات</span>
-  </button>
-</section>
-
-<!-- كراسي -->
-<section class="screen" id="scr-seats">
-  <h1>كراسي</h1>
-  <p class="sub">اضغط أي كرسي — كل خطوة لوحدها. مين دفع ومين لسه باين بالأيكون واللون.</p>
-  <div class="seg" role="tablist">
-    <button class="on" id="seg14" onclick="setVehicle(14,this)">عربية 14 راكب</button>
-    <button id="seg28" onclick="setVehicle(28,this)">ميني باص 28</button>
-  </div>
-  <div class="grid3">
-    <div class="card"><div class="num" id="paidN">3</div><div class="label">دفعوا أونلاين</div></div>
-    <div class="card"><div class="num" id="cashN">2</div><div class="label">كاش عليهم</div></div>
-    <div class="card"><div class="num" id="freeN2">9</div><div class="label">فاضي</div></div>
-  </div>
-  <div class="bus">
-    <div class="front"><span>الباب</span><span id="busName">عربية 14 راكب</span><span class="wheel">سواق</span></div>
-    <div id="seatMap"></div>
-    <div class="legend">
-      <span class="pill g">مدفوع أونلاين</span><span class="pill y">كاش عليه</span>
-      <span class="pill">كاش اتاخد</span><span class="pill">ركب</span><span class="pill">فاضي</span>
-    </div>
-  </div>
-  <button class="cta grn" onclick="openSheet('verify')">تحقق من تذكرة — QR أو موبايل</button>
-  <button class="cta ghost" onclick="openSheet('walkinQr')">QR للعميل يكمل بياناته ويدفع</button>
-</section>
-
-<!-- تنبيهات -->
-<section class="screen" id="scr-alerts">
-  <h1>تنبيهات</h1>
-  <p class="sub">تنبيهات عمومًا وتنبيه طريق وحد هيركب في الطريق — صوت واهتزاز مختلفين لكل نوع.</p>
-  <div style="display:flex;gap:8px;flex-wrap:wrap">
-    <button class="pill" id="muteBtn" onclick="toggleMute(this)">الصوت شغال</button>
-    <button class="pill" onclick="markAllSeen()">علّم الكل اتشاف</button>
-    <button class="pill" onclick="showDecision()">محاكاة: حد هيركب في الطريق</button>
-  </div>
-  <div id="alertList" class="mt"></div>
-  <h1 style="font-size:20px">بلاغ طريق — ضغطة واحدة</h1>
-  <div class="grid" id="roadBtns"></div>
-</section>
-
-<!-- عربيتي -->
-<section class="screen" id="scr-car">
-  <h1>عربيتي</h1>
-  <p class="sub">إدارة كاملة للعربية: زيت وكاوتش وعداد ومصروفات وعطل طارئ.</p>
-  <div class="seg">
-    <button class="on" onclick="carSeg(this,'14 راكب')">عربية 14 راكب</button>
-    <button onclick="carSeg(this,'ميني باص')">ميني باص</button>
-  </div>
-  <div class="card">
-    <div style="display:flex;justify-content:space-between;align-items:center">
-      <div><div class="label">عداد الكيلومترات</div><div class="num" id="odo">لسه ما اتسجلش</div></div>
-      <button class="info" onclick="info('العداد','سجّل قراية العداد كل رحلة، ومنها بنحسب الزيت والكاوتش ومعدل التحرك.')">i</button>
-    </div>
-    <button class="cta ghost" onclick="openSheet('odo')">سجّل قراية العداد</button>
-  </div>
-  <div class="grid mt">
-    <div class="card">
-      <span class="ic y"><svg viewBox="0 0 24 24"><path d="M12 3c3 4.5 6 8 6 11a6 6 0 1 1-12 0c0-3 3-6.5 6-11Z"/></svg></span>
-      <div class="num" style="font-size:22px;margin-top:10px">تغيير الزيت</div>
-      <div class="label" id="oilTxt">لسه ما اتسجلش</div>
-      <div class="progress warn"><i id="oilBar" style="width:0%"></i></div>
-      <button class="cta ghost" onclick="openSheet('oil')">سجّل تغيير زيت</button>
-    </div>
-    <div class="card">
-      <span class="ic b"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/><path d="M12 3v5.5M12 15.5V21M3 12h5.5M15.5 12H21"/></svg></span>
-      <div class="num" style="font-size:22px;margin-top:10px">الكاوتش</div>
-      <div class="label" id="tyreTxt">لسه ما اتسجلش</div>
-      <div class="progress"><i id="tyreBar" style="width:0%"></i></div>
-      <button class="cta ghost" onclick="openSheet('tyre')">سجّل كاوتش</button>
-    </div>
-  </div>
-  <button class="row" onclick="openSheet('expense')">
-    <span class="ic"><svg viewBox="0 0 24 24"><path d="M5 4h14v16l-2.3-1.6L14.4 20l-2.4-1.6L9.6 20l-2.3-1.6L5 20V4Z"/><path d="M9 9h6M9 13h6"/></svg></span>
-    <span style="flex:1"><span class="t">مصروفات العربية</span><div class="d">بنزين · صيانة · غسيل · أي مصروف</div></span><span class="pill">سجّل</span>
-  </button>
-  <button class="row" onclick="openSheet('docs')">
-    <span class="ic"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span>
-    <span style="flex:1"><span class="t">ورق العربية والرخصة</span><div class="d">تنبيه قبل ما أي ورقة تخلص</div></span><span class="pill">شوف</span>
-  </button>
-  <button class="cta red" onclick="openSheet('breakdown')">عطل طارئ — بلّغ دلوقتي</button>
-  <p class="sub cen mt">العطل الطارئ يبلّغ الإدارة والركاب ويوقف بيع الكراسي لحد ما يتحل.</p>
-</section>
-
-<!-- فلوسي -->
-<section class="screen" id="scr-money">
-  <h1>فلوسي</h1>
-  <p class="sub">الأرباح وموقفك له / عليه — نفس أرقام الإدارة عنك بالظبط.</p>
-  <div class="hero">
-    <div class="label" style="color:#bbf7d0">الصافي</div>
-    <div class="big" id="netMoney">لسه ما اتسجلش</div>
-    <div class="route" style="font-size:16px">أول رحلة تخلص وتتسوى هتظهر هنا</div>
-  </div>
-  <div class="grid mt">
-    <div class="card"><div class="label">ليك عند جوّه</div><div class="num">—</div><div class="label">من الدفع الأونلاين</div></div>
-    <div class="card"><div class="label">عليك لجوّه</div><div class="num">—</div><div class="label">نسبة جوّه من الكاش</div></div>
-    <div class="card"><div class="label">كاش في إيدك</div><div class="num" id="cashHand">300 ج</div><div class="label">كرسيين كاش في الرحلة دي</div></div>
-    <div class="card"><div class="label">معدل التحرك</div><div class="num">—</div><div class="label">رحلات / كيلومترات / دخل</div></div>
-  </div>
-  <h1 style="font-size:20px">رحلاتك وفلوسها</h1>
-  <div id="tripMoney"></div>
-  <button class="cta ghost" onclick="toast('التسويات بتظهر هنا صفحة صفحة بعد أول تسوية')">التسويات</button>
-</section>
-</main>
-
-<footer id="nav" class="hide"></footer>
-
-<div class="decision" id="decision" role="alertdialog" aria-label="كارد قرار">
-  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
-    <span class="badge y">خط طنطا</span><span class="pill y">قرار سريع</span>
-  </div>
-  <div class="big" style="font-size:30px;margin-top:12px">حد هيركب في الطريق</div>
-  <p class="mut" style="margin:4px 0 0;line-height:1.7">من بركة السبع لطنطا · كرسي 7 فاضي · كاش 150 ج</p>
-  <div class="acts">
-    <button class="rej" onclick="decide(false)">مش هقدر</button>
-    <button class="acc" onclick="decide(true)">أيوه، هركّبه</button>
-  </div>
-</div>
-
-<dialog id="sheet"><div class="dlg" id="sheetBody"></div></dialog>
-<div class="toast-stack" id="toastStack" aria-live="polite"></div>
-<script src="src/storage.js" defer></script>
-<script src="src/utils.js" defer></script>
-<script src="src/context.js" defer></script>
-<script src="src/components.js" defer></script>
-<script src="src/pages.js" defer></script>
-<script src="src/router.js" defer></script>
-<script src="src/app.js" defer></script>
+<div id="root"></div>
+<script src="assets/driver-app.js?v=ecf39127c218" defer></script>
 </body>
 </html>

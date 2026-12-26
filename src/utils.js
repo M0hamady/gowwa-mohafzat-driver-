@@ -1,73 +1,78 @@
-/* يوتيليتيز السواق: DOM، تنسيق، اهتزاز، وريأكشن/ريسبونس/نوتيفيكيشن لكل ضغطة. */
-window.DriverUtils=(()=>{
-  const $=id=>document.getElementById(id);
-  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const money=n=>Number(n||0).toLocaleString('ar-EG')+' ج';
-  const vibrate=p=>{if(navigator.vibrate)try{navigator.vibrate(p)}catch(e){}};
-  let lastToastAt=0;
-  /* نوتيفيكيشن: توست متراكم باين + سجل في الكونتكست + نوتيفيكيشن متصفح لو مسموح */
-  function notify(message,kind){
-    lastToastAt=Date.now();
-    const stack=$('toastStack');
-    if(stack){
-      const t=document.createElement('div');
-      t.className='toast';t.textContent=message;
-      stack.appendChild(t);
-      requestAnimationFrame(()=>t.classList.add('show'));
-      setTimeout(()=>{t.classList.remove('show');setTimeout(()=>t.remove(),300)},3200);
-      while(stack.children.length>3)stack.firstChild.remove();
+// يوتيليتيز السواق: اهتزاز، لوكيشن بضغطة «وصلت» بس، مشاركة،
+// وفتح خرائط الجهاز. الإذن بيتطلب لحظة الاحتياج بس، والرفض
+// بيبان سببه وطريق الحل — الشغل نفسه ما بيقفش.
+import { Linking, Platform, Share, Vibration } from 'react-native';
+
+export function vibrate(pattern = 18) {
+  try {
+    if (Platform.OS === 'web' && typeof navigator !== 'undefined' && navigator.vibrate) {
+      navigator.vibrate(pattern);
+    } else {
+      Vibration.vibrate(pattern);
     }
-    vibrate(25);
-    if(window.DriverContext)DriverContext.logNotification(message,kind||'أكشن');
-    if('Notification' in window&&Notification.permission==='granted'&&document.hidden){
-      try{new Notification('سواقين جوّه محافظات',{body:message})}catch(e){}
+  } catch { /* الاهتزاز مش أساسي */ }
+}
+
+// نقطة لوكيشن واحدة وقت الضغطة — مفيش تتبع ولا إرسال دوري.
+export function captureLocation(timeoutMs = 7000) {
+  return new Promise((resolve) => {
+    if (Platform.OS !== 'web' || typeof navigator === 'undefined'
+      || !navigator.geolocation) {
+      resolve({ ok: false, reason: 'unsupported' });
+      return;
     }
-    return message;
-  }
-  const toast=msg=>notify(msg);
-  /* ريسبونس: تحميل واضح بمهلة، وبعده علامة تمام على نفس الزرار */
-  function busy(btn,label,fn){
-    if(!btn)return fn&&fn();
-    const old=btn.innerHTML;
-    btn.disabled=true;btn.setAttribute('aria-busy','true');
-    btn.innerHTML='<span class="spin"></span>'+esc(label||'ثواني…');
-    setTimeout(()=>{
-      btn.disabled=false;btn.removeAttribute('aria-busy');btn.innerHTML=old;
-      btn.classList.add('done-flash');setTimeout(()=>btn.classList.remove('done-flash'),900);
-      fn&&fn();
-    },650);
-  }
-  function pressReaction(el,ev){
-    el.classList.add('pressed');
-    vibrate(15);
-    const r=el.getBoundingClientRect();
-    const rip=document.createElement('span');rip.className='ripple';
-    const size=Math.max(r.width,r.height);
-    rip.style.width=rip.style.height=size+'px';
-    const x=(ev&&ev.clientX?ev.clientX:r.left+r.width/2)-r.left-size/2;
-    const y=(ev&&ev.clientY?ev.clientY:r.top+r.height/2)-r.top-size/2;
-    rip.style.left=x+'px';rip.style.top=y+'px';
-    el.appendChild(rip);setTimeout(()=>rip.remove(),600);
-    setTimeout(()=>el.classList.remove('pressed'),220);
-  }
-  /* كل ضغطة في التطبيق: ريأكشن فوري معروف + ريسبونس + نوتيفيكيشن.
-     لو الأكشن نفسه طلّع توست فهو النوتيفيكيشن، ولو لا بنطلّع تأكيد باسم الزرار. */
-  function installPressReactions(){
-    document.addEventListener('pointerdown',e=>{
-      const el=e.target.closest('button,[role="button"],.row,.opt,.seat');
-      if(el&&!el.disabled)pressReaction(el,e);
-    },true);
-    document.addEventListener('click',e=>{
-      const el=e.target.closest('button,[role="button"]');
-      if(!el||el.disabled)return;
-      const label=(el.dataset.label||el.textContent||'').replace(/\s+/g,' ').trim().slice(0,60);
-      const started=Date.now();
-      el.classList.add('done-flash');
-      setTimeout(()=>el.classList.remove('done-flash'),900);
-      setTimeout(()=>{
-        if(lastToastAt<started&&label)notify('تمام — '+label,'ضغطة');
-      },750);
-    },true);
-  }
-  return{$,esc,money,vibrate,toast,notify,busy,pressReaction,installPressReactions};
-})();
+    let done = false;
+    const finish = (value) => { if (!done) { done = true; resolve(value); } };
+    const timer = setTimeout(() => finish({ ok: false, reason: 'timeout' }), timeoutMs);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        clearTimeout(timer);
+        finish({
+          ok: true,
+          latitude: pos.coords.latitude,
+          longitude: pos.coords.longitude,
+          accuracy_meters: pos.coords.accuracy ?? null,
+          speed_kmh: pos.coords.speed != null ? pos.coords.speed * 3.6 : null,
+          heading_degrees: pos.coords.heading ?? null,
+          device_recorded_at: new Date(pos.timestamp || Date.now()).toISOString(),
+        });
+      },
+      (err) => {
+        clearTimeout(timer);
+        finish({ ok: false, reason: err && err.code === 1 ? 'denied' : 'unavailable' });
+      },
+      { enableHighAccuracy: true, timeout: timeoutMs, maximumAge: 30000 },
+    );
+  });
+}
+
+export async function shareText(title, message, url) {
+  try {
+    if (Platform.OS === 'web' && typeof navigator !== 'undefined' && navigator.share) {
+      await navigator.share({ title, text: message, url });
+      return 'shared';
+    }
+    if (Platform.OS === 'web' && typeof navigator !== 'undefined'
+      && navigator.clipboard && url) {
+      await navigator.clipboard.writeText(url);
+      return 'copied';
+    }
+    await Share.share({ title, message: url ? `${message}\n${url}` : message });
+    return 'shared';
+  } catch { return 'cancelled'; }
+}
+
+export function openDirections(stop) {
+  const lat = stop?.latitude ?? stop?.lat;
+  const lng = stop?.longitude ?? stop?.lng ?? stop?.lon;
+  const name = stop?.station_name || stop?.name_ar || '';
+  const url = lat != null && lng != null
+    ? `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`
+    : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(name)}`;
+  return Linking.openURL(url);
+}
+
+export function openUrl(url) {
+  if (url) return Linking.openURL(url);
+  return Promise.resolve();
+}
