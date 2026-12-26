@@ -13,7 +13,14 @@ body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background
 button{font-family:inherit;cursor:pointer}
 .phone{max-width:430px;margin:0 auto;min-height:100vh;position:relative;padding:16px 16px 118px;background:linear-gradient(170deg,#0b2418,#06120c 55%,#0a2015)}
 @media(min-width:700px){.phone{margin:24px auto;border:1px solid var(--line);border-radius:44px;min-height:calc(100vh - 48px);box-shadow:0 40px 100px #000c}footer{bottom:36px!important}}
-.top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;position:sticky;top:10px;z-index:50;background:linear-gradient(120deg,#14532df2,#0a1f14f2);border:1px solid #ffd21f44;border-radius:24px;padding:12px 14px;box-shadow:0 18px 44px #0009;backdrop-filter:blur(14px)}
+.hstate{display:flex;align-items:center;gap:7px;background:#00000045;border:1px solid var(--line);padding:7px 11px;border-radius:999px;font-size:12px;font-weight:850}
+.hstate i{width:9px;height:9px;border-radius:50%;background:#f59e0b;display:block}
+.hstate.in i{background:#4ade80}
+.hpage{font-size:12px;color:var(--yel);font-weight:900}
+.logout{border:1px solid var(--line);background:transparent;color:var(--mut);border-radius:999px;padding:7px 11px;font-weight:850;font-size:12px}
+@media(min-width:900px){.phone{max-width:1080px;padding:22px 28px 128px}.grid{grid-template-columns:repeat(4,1fr)}.grid3{grid-template-columns:repeat(3,1fr)}footer{width:min(640px,calc(100% - 24px))}.hero .big{font-size:56px}.map{height:320px}.bus{max-width:640px;margin-inline:auto}.login{max-width:460px;margin-inline:auto}}
+@media(max-width:380px){.big{font-size:36px}.brand{font-size:18px}.ver{display:none}}
 .brand{font-weight:950;font-size:21px;letter-spacing:-.02em}.brand b{color:var(--yel)}
 .brand small{display:block;font-size:11px;color:var(--mut);font-weight:700}
 .ver{display:flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--line);padding:7px 11px;border-radius:999px;font-size:12px;font-weight:800;color:var(--txt);text-decoration:none}
@@ -117,10 +124,14 @@ input:focus,select:focus{outline:2px solid var(--yel);border-color:transparent}
 </head>
 <body>
 <main class="phone">
-<div class="top">
-  <div class="brand">جوّه <b>محافظات</b><small>سواقين جوّه محافظات</small></div>
-  <a class="ver" href="https://gowwa-mohafzat-companies.vercel.app/apps" target="_blank" rel="noopener"><i></i>فيرجن 1.0.1 · آخر فيرجن</a>
-</div>
+<header class="top">
+  <div class="brand">جوّه <b>محافظات</b><small>سواقين جوّه محافظات · <span class="hpage" id="hPage">تسجيل الدخول</span></small></div>
+  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end">
+    <span class="hstate" id="hState"><i></i><span id="hStateTxt">مش مسجل دخول</span></span>
+    <button class="logout hide" id="logoutBtn" onclick="doLogout()">خروج</button>
+    <a class="ver" href="https://gowwa-mohafzat-companies.vercel.app/apps" target="_blank" rel="noopener"><i></i>فيرجن 1.0.1 · آخر فيرجن</a>
+  </div>
+</header>
 <div class="demo">تمبلت كاملة للمراجعة — البيانات اللي فيها توضيحية، وكل زرار وخطوة شغالين جوّه التمبلت.</div>
 
 <!-- الدخول -->
@@ -348,15 +359,29 @@ function renderNav(){
   const n=t[0]==='alerts'?alerts.filter(a=>!a.seen).length:0;
   return `<button data-tab="${t[0]}" onclick="go('${t[0]}')"><svg viewBox="0 0 24 24">${t[2]}</svg>${t[1]}${n?`<span class="dotn">${n}</span>`:''}</button>`}).join('');
 }
+const PAGE_NAMES={login:'تسجيل الدخول',pick:'اختيار الرحلة',trip:'رحلتي',seats:'كراسي',alerts:'تنبيهات',car:'عربيتي',money:'فلوسي'};
+let loggedIn=store.get('loggedIn',false);
+function setHeader(id){
+ $('hPage').textContent=PAGE_NAMES[id]||'';
+ const hs=$('hState');hs.classList.toggle('in',loggedIn);
+ $('hStateTxt').textContent=loggedIn?('مسجل دخول · '+TRIPS[tripI].badge+' · '+FLOW[Math.min(flowI,FLOW.length-1)].state):'مش مسجل دخول';
+ $('logoutBtn').classList.toggle('hide',!loggedIn);
+}
 function go(id){
+ if(id!=='login'&&!loggedIn)id='login';
  document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id==='scr-'+id));
  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===id));
+ $('nav').classList.toggle('hide',!loggedIn||id==='login');
+ if(location.hash!=='#'+id)history.replaceState(null,'','#'+id);
+ setHeader(id);
  window.scrollTo({top:0,behavior:'smooth'});
 }
+function doLogout(){loggedIn=false;store.set('loggedIn',false);go('login');toast('خرجت — سجّل دخولك لما ترجع')}
+window.addEventListener('hashchange',()=>{const id=location.hash.replace('#','');if(PAGE_NAMES[id])go(id)});
 function doLogin(btn){
  const ph=$('loginPhone').value.replace(/[^\d+]/g,'');
  if(ph.length<10){toast('اكتب رقم موبايلك صح الأول');return}
- busy(btn,'بنفتح رحلاتك…',()=>{$('nav').classList.remove('hide');renderNav();renderPick();go('pick');toast('أول رحلة موجودة متعلمة ديفولت')});
+ busy(btn,'بنفتح رحلاتك…',()=>{loggedIn=true;store.set('loggedIn',true);renderNav();renderPick();go('pick');toast('مسجل دخول — أول رحلة موجودة متعلمة ديفولت')});
 }
 
 /* رحلتي: ماكينة الحالة */
@@ -436,7 +461,7 @@ function renderFlow(){
 }
 function nextStep(btn){
  if(flowI>=FLOW.length-1){go('money');return}
- busy(btn,'بيتسجل…',()=>{const wasReady=FLOW[flowI]&&FLOW[flowI].btn==='العربية موجودة لتحميل الركاب';flowI++;if(wasReady){alerts.unshift({icon:'🚐',t:'نوتيفيكيشن راح للركاب',d:'العربية موجودة لتحميل الركاب — '+STATIONS[FLOW[flowI].station].n,seen:false,kind:'حجز'});renderNav();renderAlerts()}store.set('flow-'+TRIPS[tripI].id,flowI);renderFlow();const m=FLOW[flowI].msg;if(m)toast(m);$('locAge').textContent='دلوقتي'});
+ busy(btn,'بيتسجل…',()=>{const wasReady=FLOW[flowI]&&FLOW[flowI].btn==='العربية موجودة لتحميل الركاب';flowI++;if(wasReady){alerts.unshift({icon:'🚐',t:'نوتيفيكيشن راح للركاب',d:'العربية موجودة لتحميل الركاب — '+STATIONS[FLOW[flowI].station].n,seen:false,kind:'حجز'});renderNav();renderAlerts()}store.set('flow-'+TRIPS[tripI].id,flowI);renderFlow();setHeader('trip');const m=FLOW[flowI].msg;if(m)toast(m);$('locAge').textContent='دلوقتي'});
 }
 
 /* كارد القرار */
@@ -587,7 +612,8 @@ function saveTyre(){const v=$('tyreIn').value.trim();if(!v){toast('اكتب ال
 if(store.get('odo',null))$('odo').textContent=Number(store.get('odo')).toLocaleString('ar-EG')+' كم';
 if(muted)$('muteBtn').textContent='الصوت مكتوم';
 renderNav();applyTrip();renderAlerts();renderRoad();renderMoney();renderPick();
-go('login');
+const startPage=location.hash.replace('#','');
+go(loggedIn?(PAGE_NAMES[startPage]&&startPage!=='login'?startPage:'trip'):'login');
 setInterval(()=>{const el=$('locAge');if(el&&el.textContent==='دلوقتي')el.textContent='دقيقة'},60000);
 </script>
 </body>
