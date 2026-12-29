@@ -25,7 +25,7 @@ function Shell() {
     return (
       <View style={[styles.root, styles.center]}>
         <ActivityIndicator color={C.yel} size="large" />
-        <Text style={styles.bootText}>جوّه محافظات — بنفتح رحلتك…</Text>
+        <Text style={styles.bootText}>جوّه كابتن محافظات — بنفتح رحلتك…</Text>
       </View>
     );
   }

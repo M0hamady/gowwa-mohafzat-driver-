@@ -30,12 +30,14 @@ export function CarPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  const load = useCallback(async (target = page) => {
+  // فتح الشاشة من الكاش لو طازة؛ «حدّث» والتسجيل بس يجبرا
+  // طلب جديد.
+  const load = useCallback(async (target = page, force = false) => {
     setError(null);
     try {
       const [vehicle, recs] = await Promise.all([
-        ctx.api.vehicle(),
-        ctx.api.vehicleRecords(target).catch(() => null),
+        ctx.api.vehicle({ force }),
+        ctx.api.vehicleRecords(target, { force }).catch(() => null),
       ]);
       setData(vehicle);
       setRecords(recs);
@@ -54,7 +56,7 @@ export function CarPage() {
     return (
       <View>
         <ScreenTitle title="عربيتي" />
-        <ErrorState message={error} onRetry={() => load(page)} />
+        <ErrorState message={error} onRetry={() => load(page, true)} />
       </View>
     );
   }
@@ -69,7 +71,7 @@ export function CarPage() {
 
   const openRecord = (kind) => ctx.openSheet(kind.label,
     <RecordForm kind={kind} vehicle={vehicle}
-      onDone={async () => { await load(1); setPage(1); }} />);
+      onDone={async () => { await load(1, true); setPage(1); }} />);
 
   return (
     <View>
@@ -121,7 +123,7 @@ export function CarPage() {
       <PressBtn label="عطل طارئ — بلّغ دلوقتي" kind="red" icon="warn"
         onPress={() => ctx.openSheet('عطل طارئ', (
           <BreakdownForm vehicle={vehicle}
-            onDone={async () => { await load(1); setPage(1); }} />
+            onDone={async () => { await load(1, true); setPage(1); }} />
         ))} />
       <Text style={[s.label, { textAlign: 'center', marginTop: 8 }]}>
         العطل الطارئ يبلّغ الإدارة على طول.
@@ -151,7 +153,7 @@ export function CarPage() {
       )}
       <Pagination page={records?.page || page} totalPages={records?.total_pages}
         count={records?.count} onPage={setPage} />
-      <PressBtn label="حدّث" kind="ghost" icon="refresh" onPress={() => load(page)}
+      <PressBtn label="حدّث" kind="ghost" icon="refresh" onPress={() => load(page, true)}
         notifyLabel="حدّثنا عربيتي" />
     </View>
   );
@@ -293,10 +295,10 @@ export function MoneyPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  const load = useCallback(async (target = page) => {
+  const load = useCallback(async (target = page, force = false) => {
     setError(null);
     try {
-      setData(await ctx.api.earnings(target));
+      setData(await ctx.api.earnings(target, { force }));
     } catch (e) {
       setError(e.message);
     } finally {
@@ -308,7 +310,7 @@ export function MoneyPage() {
   useEffect(() => { load(page); }, [load, page]);
 
   if (loading && !data) return <LoadingState text="بنفتح فلوسي…" />;
-  if (error && !data) return <ErrorState message={error} onRetry={() => load(page)} />;
+  if (error && !data) return <ErrorState message={error} onRetry={() => load(page, true)} />;
   const view = earningsView(data);
   const movement = view.movement || {};
 
@@ -360,7 +362,7 @@ export function MoneyPage() {
       )}
       <Pagination page={view.page} totalPages={view.totalPages}
         count={view.count} onPage={setPage} />
-      <PressBtn label="حدّث" kind="ghost" icon="refresh" onPress={() => load(page)}
+      <PressBtn label="حدّث" kind="ghost" icon="refresh" onPress={() => load(page, true)}
         notifyLabel="حدّثنا فلوسي" />
     </View>
   );

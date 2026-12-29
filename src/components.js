@@ -139,10 +139,10 @@ export function Header() {
     <View style={styles.header}>
       <View style={{ flex: 1, minWidth: 150 }}>
         <Text style={styles.brand} numberOfLines={1}>
-          جوّه <Text style={{ color: C.yel }}>محافظات</Text>
+          جوّه كابتن <Text style={{ color: C.yel }}>محافظات</Text>
         </Text>
         <Text style={styles.brandSub} numberOfLines={1}>
-          السواقين · <Text style={styles.hPage}>{page}</Text>
+          <Text style={styles.hPage}>{page}</Text>
         </Text>
       </View>
       <View style={styles.headerSide}>
@@ -434,13 +434,13 @@ export function SeatMap({ trip, onSeat }) {
   return (
     <View style={styles.bus}>
       <View style={styles.busFront}>
-        <Text style={styles.label}>الباب</Text>
+        <View style={styles.wheel}><Text style={styles.wheelTxt}>سواق</Text></View>
         <Text style={styles.label}>
           {kind === 'microbus_14' || capacity === 14
             ? 'عربية 14 راكب — سواق جنبه 2 وورا أربع كنبات ×3'
             : `ميني باص ${countText(capacity)} — صفين وممر في النص`}
         </Text>
-        <View style={styles.wheel}><Text style={styles.wheelTxt}>سواق</Text></View>
+        <Text style={styles.label}>الباب</Text>
       </View>
       {rows.map((row, ri) => (
         <View key={ri} style={styles.bench}>
@@ -634,7 +634,10 @@ export const styles = StyleSheet.create({
   },
   mapLocTxt: { fontSize: 12, fontWeight: '800', color: C.txt },
   mapLocSub: { fontSize: 11.5, color: C.mut, marginTop: 2 },
+  // جسم العربية اتجاهه مادي ثابت (السواق شمال والباب يمين) مهما
+  // كانت لغة الشاشة RTL — من غير ده الصفوف بتتعكس والخريطة تبان معكوسة.
   bus: {
+    direction: 'ltr',
     backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1.5,
     borderColor: C.line, borderRadius: 34, padding: 16, marginTop: 12,
   },
@@ -657,5 +660,7 @@ export const styles = StyleSheet.create({
   aisleTxt: { color: 'rgba(255,255,255,0.35)', fontSize: 11, fontWeight: '800' },
   seatNum: { fontWeight: '900', fontSize: 17, color: '#fff' },
   seatState: { fontSize: 9.5, fontWeight: '800', color: C.mut },
-  legend: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 },
+  legend: {
+    direction: 'rtl', flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12,
+  },
 });

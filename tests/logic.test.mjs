@@ -1,9 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  defaultTrip, loadingStopIds, nextStepFor, normalizePhone, seatRows,
-  seatSummary, stopKind, tripsFromHome, validateWalkIn,
+  defaultTrip, destinationStops, loadingStopIds, nextStepFor, normalizePhone, seatRows,
+  seatActionLocked, seatCanAlight, seatNeedsPaymentLink, seatPaymentTracking, seatSummary, shouldSendLocation, stopKind, storageKeyFor,
+  tripsFromHome,
+  validSavedSession,
+  validateWalkIn,
 } from '../src/logic.js';
+import { createGetCache } from '../src/cache.js';
 
 const stops = [
   { id: 11, station_id: 1, sequence: 1, station_name: 'نادي النرجس — كارما 1', planned_departure_at: '2026-12-27T14:00:00Z', can_board: true },
@@ -60,6 +64,15 @@ test('seatRows draws 14 as benches of three', () => {
   });
   assert.deepEqual(rows.map((r) => r.filter((c) => c.type === 'seat').length),
     [2, 3, 3, 3, 3]);
+  // الترتيب المادي من الشمال لليمين: السواق شمال، جنبه 1 و2،
+  // والباب يمين؛ وكل كنبة ورا أرقامها طالعة والفاضي ناحية الباب.
+  // الرسم بيحترم ده بـ direction: 'ltr' على جسم العربية في components.
+  assert.deepEqual(rows[0].map((c) => c.type === 'seat' ? c.seat.label : c.type),
+    ['driver', '1', '2', 'door']);
+  assert.deepEqual(rows[1].map((c) => c.type === 'seat' ? c.seat.label : c.type),
+    ['3', '4', '5', 'empty']);
+  assert.deepEqual(rows[4].map((c) => c.type === 'seat' ? c.seat.label : c.type),
+    ['12', '13', '14', 'empty']);
 });
 
 test('seatRows draws minibus two plus aisle plus two', () => {
@@ -95,4 +108,115 @@ test('walk-in validation requires destination, payment, phone', () => {
   assert.equal(validateWalkIn({
     destination_stop_id: 4, payment_method: 'cash', phone: '01012345678',
   }).length, 0);
+});
+
+test('saved login keys: web keeps old key, native key is SecureStore-safe', () => {
+  // الويب: نفس المفتاح القديم عشان جلسة محفوظة ما تضيعش بالتحديث
+  assert.equal(storageKeyFor('session', false), 'gowwa-driver:session');
+  assert.equal(storageKeyFor('lastPhone', false), 'gowwa-driver:lastPhone');
+  // الموبايل: SecureStore بيرفض «:» — المفتاح لازم يعدي قاعدته
+  for (const key of ['session', 'lastPhone', 'route', 'tripId']) {
+    assert.match(storageKeyFor(key, true), /^[\w.-]+$/);
+  }
+});
+
+test('validSavedSession restores a saved login and drops junk', () => {
+  assert.deepEqual(validSavedSession({ access: 'a', refresh: 'r' }),
+    { access: 'a', refresh: 'r' });
+  assert.deepEqual(validSavedSession({ access: 'a' }),
+    { access: 'a', refresh: null });
+  assert.equal(validSavedSession(null), null);
+  assert.equal(validSavedSession({}), null);
+  assert.equal(validSavedSession({ access: '' }), null);
+  assert.equal(validSavedSession('a'), null);
+});
+
+test('destinationStops hides a boarding-only stop (Yasmin outbound)', () => {
+  const trip = { stops: [
+    { id: 21, station_id: 1, sequence: 1, station_name: 'خدمات النرجس — كارما 1', is_boarding: true, is_alighting: false },
+    { id: 22, station_id: 2, sequence: 2, station_name: 'مسجد الياسمين — كارما 2', is_boarding: true, is_alighting: false },
+    { id: 23, station_id: 3, sequence: 3, station_name: 'الموقف — إسكندرية', is_boarding: false, is_alighting: true },
+  ] };
+  assert.deepEqual(destinationStops(trip).map((s) => s.id), [23]);
+});
+
+test('location sends first point, then on move or 30s only', () => {
+  const p0 = { latitude: 30.0, longitude: 31.0 };
+  assert.equal(shouldSendLocation(null, p0, 1000), true);
+  const last = { point: p0, at: 1000 };
+  assert.equal(shouldSendLocation(last, p0, 5000), false);
+  assert.equal(shouldSendLocation(last, p0, 31000), true);
+  const moved = { latitude: 30.002, longitude: 31.0 };
+  assert.equal(shouldSendLocation(last, moved, 5000), true);
+  assert.equal(shouldSendLocation(last, null, 5000), false);
+});
+
+test('seat buttons stay locked until the vehicle reaches the passenger stop', () => {
+  const locked = { actions: [
+    { code: 'board', enabled: false, disabled_reason_ar: 'الأزرار تفتح لما العربية توصل محطة الراكب.' },
+    { code: 'no_show', enabled: false, disabled_reason_ar: 'الأزرار تفتح لما العربية توصل محطة الراكب.' },
+  ] };
+  assert.match(seatActionLocked(locked, 'board'), /توصل محطة الراكب/);
+  assert.match(seatActionLocked(locked, 'no_show'), /توصل محطة الراكب/);
+  const open = { actions: [{ code: 'board', enabled: true }] };
+  assert.equal(seatActionLocked(open, 'board'), null);
+  assert.equal(seatActionLocked({}, 'board'), null);
+});
+
+test('get cache: fresh read needs no server load, stale or invalidated does', () => {
+  const cache = createGetCache(60000);
+  const trip = '/api/v1/gowwa_mohafzat/driver/me/trips/34/';
+  const home = '/api/v1/gowwa_mohafzat/driver/me/home/';
+  assert.equal(cache.fresh(trip, 1000), null);
+  cache.set(trip, { id: 34 }, 1000);
+  cache.set(home, { trips: [] }, 1000);
+  // التنقل بين الشاشات في نفس الدقيقة: من الكاش، صفر طلبات
+  assert.deepEqual(cache.fresh(trip, 30000), { id: 34 });
+  // بعد الدقيقة البيانات قدمت: طلب واحد جديد
+  assert.equal(cache.fresh(trip, 61000), null);
+  // كتابة على الرحلة تمسح قراءتها بس، والباقي يفضل طازة
+  cache.set(trip, { id: 34 }, 2000);
+  cache.invalidate('/trips/');
+  assert.equal(cache.fresh(trip, 3000), null);
+  assert.deepEqual(cache.fresh(home, 3000), { trips: [] });
+  cache.clear();
+  assert.equal(cache.fresh(home, 3000), null);
+});
+
+test('payment link from the seat press only when money is still due', () => {
+  const cash = { state: { code: 'reserved' }, active_booking: {
+    payment_method: { code: 'cash' }, payment_status: { code: 'unpaid' } } };
+  const online = { state: { code: 'boarded' }, active_booking: {
+    payment_method: { code: 'online' }, payment_status: { code: 'unpaid' } } };
+  const paid = { state: { code: 'reserved' }, active_booking: {
+    payment_method: { code: 'cash' }, payment_status: { code: 'paid' } } };
+  assert.equal(seatNeedsPaymentLink(cash), true);
+  assert.equal(seatNeedsPaymentLink(online), true);
+  assert.equal(seatNeedsPaymentLink(paid), false);
+  assert.equal(seatNeedsPaymentLink({ state: { code: 'free' } }), false);
+});
+
+test('seat press records alighting after the vehicle moved', () => {
+  const reservedOpen = { state: { code: 'reserved' },
+    actions: [{ code: 'alight', enabled: true }] };
+  const reservedLocked = { state: { code: 'reserved' },
+    actions: [{ code: 'alight', enabled: false }] };
+  const boarded = { state: { code: 'boarded' } };
+  assert.equal(seatCanAlight({ status: { code: 'departed' } }, reservedOpen), true);
+  assert.equal(seatCanAlight({ status: { code: 'boarding' } }, reservedOpen), false);
+  assert.equal(seatCanAlight({ status: { code: 'departed' } }, reservedLocked), false);
+  assert.equal(seatCanAlight({ status: { code: 'departed' } }, boarded), true);
+});
+
+test('payment tracking follows the seat like normal', () => {
+  const linkSent = { active_booking: { payment_tracking: {
+    code: 'link_sent', label_ar: 'لينك الدفع اتعمل — مستني الدفع يوصل' } } };
+  assert.equal(seatPaymentTracking(linkSent).code, 'link_sent');
+  const paid = { active_booking: {
+    payment_method: { code: 'online' }, payment_status: { code: 'paid' } } };
+  assert.equal(seatPaymentTracking(paid).code, 'paid');
+  const cash = { active_booking: {
+    payment_method: { code: 'cash' }, payment_status: { code: 'unpaid' } } };
+  assert.equal(seatPaymentTracking(cash).code, 'cash_due');
+  assert.equal(seatPaymentTracking({}), null);
 });

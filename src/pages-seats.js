@@ -11,9 +11,13 @@ import {
 } from './components';
 import {
   SEAT_STATE_AR, countText, destinationStops, moneyText, normalizePhone,
-  seatPayment, seatStateCode, seatSummary, stopName, validateWalkIn,
+  seatActionLocked, seatCanAlight, seatNeedsPaymentLink, seatPayment,
+  seatPaymentTracking,
+  seatStateCode, seatSummary, stopName,
+  validateWalkIn,
 } from './logic';
-import { shareText } from './utils';
+import { openUrl, shareText } from './utils';
+import { recordPermission } from './permissions';
 import { useTripDetail } from './pages-trip';
 
 export function SeatsPage() {
@@ -25,15 +29,16 @@ export function SeatsPage() {
     return <EmptyState title="مفيش رحلة مختارة" sub="اختار رحلتك الأول." />;
   }
   if (loading && !trip) return <LoadingState text="بنفتح الكراسي…" />;
-  if (error && !trip) return <ErrorState message={error} onRetry={load} />;
+  if (error && !trip) return <ErrorState message={error} onRetry={() => load(true)} />;
   if (!trip) return <EmptyState title="الكراسي مش باينة" sub="حدّث عشان تجيبها." />;
 
   const summary = seatSummary(trip);
   const paid = trip.payment_summary || {};
 
+  // بعد أكشن الكراسي بس اللي محتاجة تتحدث؛ قائمة الرحلات
+  // تتجاب لما تتفتح لو قدمت — مش طلبين بعد كل ضغطة.
   const refreshAll = async () => {
-    await ctx.refreshTrip(trip.id).catch(() => {});
-    await ctx.refreshHome().catch(() => {});
+    await ctx.refreshTrip(trip.id, true).catch(() => {});
   };
 
   const openSeat = (seat) => {
@@ -67,7 +72,7 @@ export function SeatsPage() {
       <PressBtn label="تحقق من تذكرة — QR أو موبايل" kind="green" icon="qr"
         onPress={() => ctx.openSheet('تحقق من تذكرة',
           <VerifySteps onDone={refreshAll} />)} />
-      <PressBtn label="حدّث الكراسي" kind="ghost" icon="refresh" onPress={load}
+      <PressBtn label="حدّث الكراسي" kind="ghost" icon="refresh" onPress={() => load(true)}
         notifyLabel="حدّثنا الكراسي" />
     </View>
   );
@@ -75,10 +80,14 @@ export function SeatsPage() {
 
 function SeatActions({ trip, seat, onDone }) {
   const ctx = useDriver();
+  const [payLink, setPayLink] = useState(null);
   const state = seatStateCode(seat);
   const booking = seat.active_booking;
   const payment = seatPayment(seat);
+  const canAlight = seatCanAlight(trip, seat);
   const grace = booking?.no_show_grace_remaining_seconds;
+  const boardLocked = seatActionLocked(seat, 'board');
+  const noShowLocked = seatActionLocked(seat, 'no_show');
 
   const act = (key, fn, message) => ctx.run(key, async () => {
     const result = await fn();
@@ -102,6 +111,12 @@ function SeatActions({ trip, seat, onDone }) {
               && Number(booking.amount_to_collect_for_seat) > 0
               ? ` · هتحصّل ${moneyText(booking.amount_to_collect_for_seat)}` : ''}
           </Text>
+          {seatPaymentTracking(seat) ? (
+            <Text style={[s.label, { marginTop: 4 }]}>
+              متابعة الدفع: {seatPaymentTracking(seat).label_ar}
+              {booking.reference ? ` · حجز ${booking.reference}` : ''}
+            </Text>
+          ) : null}
         </>
       ) : (
         <Text style={s.sub}>
@@ -113,20 +128,33 @@ function SeatActions({ trip, seat, onDone }) {
 
       {state === 'reserved' && booking ? (
         <>
-          <PressBtn
-            label={payment?.code === 'cash_due'
-              ? `استلمت كاش وصعد — كرسي ${seat.label}` : `صعد — كرسي ${seat.label}`}
-            kind="green" busyKey="seat-board"
-            onPress={() => act('seat-board', () => ctx.api.board(trip.id, {
-              ticket_id: booking.ticket?.id,
-              collect_cash: payment?.code === 'cash_due',
-            }), `كرسي ${seat.label} ركب`)} />
+          {canAlight ? (
+            <PressBtn
+              label={payment?.code === 'cash_due'
+                ? `استلمت كاش ونزل — كرسي ${seat.label}`
+                : `نزل — سجل نزوله كرسي ${seat.label}`}
+              kind="green" busyKey="seat-alight"
+              onPress={() => act('seat-alight', () => ctx.api.alight(trip.id, {
+                ticket_id: booking.ticket?.id, seat_id: seat.id,
+                collect_cash: payment?.code === 'cash_due',
+              }), `اتسجل نزول كرسي ${seat.label}`)} />
+          ) : (
+            <PressBtn
+              label={payment?.code === 'cash_due'
+                ? `استلمت كاش وصعد — كرسي ${seat.label}` : `صعد — كرسي ${seat.label}`}
+              kind="green" busyKey="seat-board"
+              disabled={!!boardLocked} disabledReason={boardLocked || undefined}
+              onPress={() => act('seat-board', () => ctx.api.board(trip.id, {
+                ticket_id: booking.ticket?.id,
+                collect_cash: payment?.code === 'cash_due',
+              }), `كرسي ${seat.label} ركب`)} />
+          )}
           <PressBtn label="ما جاش — عدم حضور" kind="dangerGhost"
             busyKey="seat-noshow"
-            disabled={grace != null && grace > 0}
-            disabledReason={grace > 0
+            disabled={!!noShowLocked || (grace != null && grace > 0)}
+            disabledReason={noShowLocked || (grace > 0
               ? `مهلة انتظارك لسه شغالة — فاضل ${countText(Math.ceil(grace / 60))} دقيقة`
-              : undefined}
+              : undefined)}
             onPress={() => ctx.openSheet(`عدم حضور — كرسي ${seat.label}`, (
               <View>
                 <Text style={s.sub}>
@@ -139,7 +167,11 @@ function SeatActions({ trip, seat, onDone }) {
                 <PressBtn label="لسه هستنى" kind="ghost" onPress={ctx.closeSheet} />
               </View>
             ))} />
-          {grace != null && grace > 0 ? (
+          {boardLocked ? (
+            <Text style={[s.label, { textAlign: 'center', marginTop: 8 }]}>
+              {boardLocked}
+            </Text>
+          ) : grace != null && grace > 0 ? (
             <Text style={[s.label, { textAlign: 'center', marginTop: 8 }]}>
               عدم الحضور يتأكد بعد {countText(Math.ceil(grace / 60))} دقيقة
             </Text>
@@ -148,10 +180,91 @@ function SeatActions({ trip, seat, onDone }) {
       ) : null}
 
       {state === 'boarded' && booking ? (
-        <PressBtn label="نازل هنا — فضّي الكرسي" busyKey="seat-alight"
+        <PressBtn
+          label={payment?.code === 'cash_due'
+            ? `استلمت كاش ونزل — كرسي ${seat.label}` : 'نازل هنا — فضّي الكرسي'}
+          kind="green" busyKey="seat-alight"
           onPress={() => act('seat-alight',
-            () => ctx.api.alight(trip.id, { ticket_id: booking.ticket?.id, seat_id: seat.id }),
+            () => ctx.api.alight(trip.id, {
+              ticket_id: booking.ticket?.id, seat_id: seat.id,
+              collect_cash: payment?.code === 'cash_due',
+            }),
             `كرسي ${seat.label} فضى في الطريق`)} />
+      ) : null}
+
+      {booking && seatNeedsPaymentLink(seat) && !payLink ? (
+        <>
+          <PressBtn label={`اعمل لينك دفع — كرسي ${seat.label}`}
+            icon="qr" busyKey="seat-paylink" notifyLabel="بنعمل لينك الدفع"
+            onPress={() => ctx.run('seat-paylink', async () => {
+              const link = await ctx.api.paymentLink(
+                trip.id, booking.reservation_id);
+              if (link.already_paid) {
+                await onDone();
+                return 'الكرسي ده مدفوع خلاص';
+              }
+              setPayLink(link);
+              await onDone();
+              return 'لينك الدفع جاهز — ابعته للراكب';
+            })} />
+          <Text style={[s.label, { textAlign: 'center', marginTop: 8 }]}>
+            {payment?.code === 'cash_due'
+              ? 'اللينك بيحوّل الدفع أونلاين وبيزيد ٥ جنيه رسوم دفع مرة واحدة على الحجز كله.'
+              : 'اللينك على الحجز كله، والدفع يتأكد لما يوصل من بوابة الدفع.'}
+          </Text>
+        </>
+      ) : null}
+
+      {payLink?.already_paid ? (
+        <Text style={[styles.passenger, { textAlign: 'center' }]}>
+          الدفع وصل واتأكد ✅
+        </Text>
+      ) : null}
+      {payLink?.payment_url ? (
+        <View style={{ alignItems: 'center' }}>
+          <Text style={styles.passenger}>
+            لينك الدفع جاهز — {moneyText(payLink.amount)}
+            {payLink.reference ? ` · حجز ${payLink.reference}` : ''}
+          </Text>
+          <Text style={[s.sub, { textAlign: 'center' }]}>
+            ورّي الراكب الـQR يمسحه ويدفع فيزا أو Apple Pay،
+            أو ابعت له رسالة واتساب جاهزة باللينك.
+            الكرسي ما يبقاش مدفوع إلا لما الدفع يوصل فعلًا.
+          </Text>
+          {payLink.qr_image ? (
+            <View style={styles.qrBox}>
+              <Image source={{ uri: payLink.qr_image }}
+                style={{ width: 190, height: 190 }} resizeMode="contain" />
+            </View>
+          ) : null}
+          {payLink.whatsapp_url ? (
+            <PressBtn label="رسالة واتساب جاهزة للراكب" icon="phone"
+              notifyLabel="فتحنا واتساب بالرسالة الجاهزة"
+              style={{ alignSelf: 'stretch' }}
+              onPress={() => openUrl(payLink.whatsapp_url)} />
+          ) : null}
+          <PressBtn label="ابعت / انسخ لينك الدفع" icon="qr"
+            notifyLabel="ابعت لينك الدفع"
+            style={{ alignSelf: 'stretch' }}
+            onPress={async () => {
+              const how = await shareText('لينك دفع حجزك في جوّه محافظات',
+                payLink.whatsapp_message_ar
+                  || `ادفع حجزك ${moneyText(payLink.amount)} من اللينك ده`,
+                payLink.payment_url);
+              return how === 'copied' ? 'اللينك اتنسخ' : 'اللينك اتبعت';
+            }} />
+          <PressBtn label="تابع الدفع — وصل ولا لسه؟" kind="ghost"
+            busyKey="seat-payfollow" notifyLabel="بنراجع الدفع"
+            style={{ alignSelf: 'stretch' }}
+            onPress={() => ctx.run('seat-payfollow', async () => {
+              const link = await ctx.api.paymentLink(
+                trip.id, booking.reservation_id);
+              setPayLink(link);
+              await onDone();
+              return link.already_paid
+                ? 'الدفع وصل واتأكد ✅' : 'لسه ما وصلش — اللينك زي ما هو';
+            })} />
+        </View>
       ) : null}
 
       <PressBtn label="رجوع" kind="ghost" onPress={ctx.closeSheet} />
@@ -188,11 +301,23 @@ function WalkInSteps({ trip, seat, onDone }) {
               style={{ width: 190, height: 190 }} resizeMode="contain" />
           </View>
         ) : null}
+        <Text style={[s.sub, { textAlign: 'center' }]}>
+          تأكيد الحجز راح للراكب على حسابه،
+          ورسالة الواتساب جاهزة برقم الحجز ولينك التأكيد.
+        </Text>
+        {result.whatsapp_url ? (
+          <PressBtn label="ابعت تأكيد الحجز واتساب" icon="phone"
+            notifyLabel="فتحنا واتساب برسالة التأكيد"
+            style={{ alignSelf: 'stretch' }}
+            onPress={() => openUrl(result.whatsapp_url)} />
+        ) : null}
         {result.form_url ? (
           <PressBtn label="ابعت لينك العميل" icon="qr" style={{ alignSelf: 'stretch' }}
             onPress={async () => {
               const how = await shareText('حجزك في جوّه محافظات',
-                'كمّل بياناتك وادفع من اللينك ده', result.form_url);
+                result.confirmation_message_ar
+                  || 'كمّل بياناتك وادفع من اللينك ده',
+                result.confirmation_url || result.form_url);
               return how === 'copied' ? 'اللينك اتنسخ' : 'اللينك اتبعت';
             }} />
         ) : null}
@@ -252,7 +377,7 @@ function WalkInSteps({ trip, seat, onDone }) {
       <Text style={s.sub}>
         خطوة ٣ من ٣: كرسي {seat.label} · نازل {stopName(destination)} ·{' '}
         {payment === 'online' ? 'أونلاين' : 'كاش'}. الاسم اختياري، والموبايل
-        لازم عشان توصله تذكرته وتنبيهاته.
+        لازم عشان يروح له تأكيد الحجز بلينك تذكرته وتنبيهاته.
       </Text>
       <Field label="اسم الراكب (اختياري)" value={name} onChangeText={setName}
         placeholder="اسم الراكب" />
@@ -315,6 +440,7 @@ function VerifySteps({ onDone }) {
       stream = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: 'environment' },
       });
+      recordPermission('camera', 'granted', true);
       const video = document.createElement('video');
       video.srcObject = stream;
       video.setAttribute('playsinline', 'true');
@@ -334,7 +460,10 @@ function VerifySteps({ onDone }) {
         await new Promise((r) => setTimeout(r, 350));
       }
       setCameraMsg('ما قريناش كود — اكتب الكود أو رقم الموبايل.');
-    } catch {
+    } catch (e) {
+      if (!stream && e?.name === 'NotAllowedError') {
+        recordPermission('camera', 'denied', true);
+      }
       setCameraMsg('إذن الكاميرا اترفض أو مش متاحة — اكتب الكود أو رقم الموبايل.');
     } finally {
       if (stream) stream.getTracks().forEach((t) => t.stop());
@@ -355,6 +484,12 @@ function VerifySteps({ onDone }) {
           {' · '}{match.payment_status?.label_ar || ''}
           {cashDue ? ` · هتحصّل ${moneyText(match.amount_to_collect)}` : ''}
         </Text>
+        {!match.can_board && !match.already_boarded
+          && match.can_board_reason_ar ? (
+            <Text style={[s.label, { textAlign: 'center', marginTop: 8 }]}>
+              {match.can_board_reason_ar}
+            </Text>
+          ) : null}
         {match.can_board ? (
           <PressBtn
             label={cashDue ? 'استلمت كاش وصعّده' : 'صعّده'}

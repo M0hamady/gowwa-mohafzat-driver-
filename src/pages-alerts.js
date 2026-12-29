@@ -10,6 +10,7 @@ import {
 } from './components';
 import { ROAD_KINDS, alertKindCode, countText, dayText, timeText } from './logic';
 import { vibrate } from './utils';
+import { pushStateLabel } from './push-state';
 
 const KIND_ICON = {
   boarding_next_stop: '🙋', road_report: '🛣️', maintenance_due: '🔧',
@@ -23,10 +24,11 @@ export function AlertsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  const load = useCallback(async (target = page) => {
+  // فتح الشاشة من الكاش لو طازة؛ «حدّث» بس تجبر طلب جديد.
+  const load = useCallback(async (target = page, force = false) => {
     setError(null);
     try {
-      const result = await ctx.api.alerts(target);
+      const result = await ctx.api.alerts(target, { force });
       setData(result);
       ctx.setAlertsUnread(Number(result.alerts_unread || 0));
     } catch (e) {
@@ -45,28 +47,58 @@ export function AlertsPage() {
 
   const ack = (alert, message) => ctx.run(`ack-${alert.id}`, async () => {
     await ctx.api.ackAlert(alert.id);
-    await load(page);
+    // تتعلّم اتشافت هنا على طول من غير إعادة تحميل القائمة.
+    setData((prev) => {
+      if (!prev) return prev;
+      const mark = (rows) => (rows || []).map((a) => (
+        String(a.id) === String(alert.id)
+          ? { ...a, acked_at: new Date().toISOString() } : a));
+      return {
+        ...prev,
+        results: prev.results ? mark(prev.results) : prev.results,
+        alerts: prev.alerts ? mark(prev.alerts) : prev.alerts,
+      };
+    });
+    ctx.setAlertsUnread(Math.max(0, (ctx.alertsUnread || 0) - 1));
     return message || 'اتعلّم إنه اتشاف';
   });
 
   const roadReport = (kind) => ctx.run(`road-${kind.code}`, async () => {
     if (ctx.tripId == null) throw new Error('اختار رحلة الأول عشان البلاغ يوصل سواقين الخط.');
     const result = await ctx.api.roadReport(ctx.tripId, { kind: kind.code });
-    await load(1);
-    setPage(1);
+    // البلاغ اتبعت؛ القائمة تتحدث لما تتفتح تاني أو بضغطة
+    // «حدّث» — مش إعادة تحميل بعد كل بلاغ.
+    if (page !== 1) setPage(1);
     return result.message_ar || `بلاغ «${kind.label}» اتبعت للإدارة وسواقين الخط`;
   });
 
   return (
     <View>
       <ScreenTitle title="تنبيهات"
-        sub="تنبيهات عمومًا وتنبيه طريق وحد هيركب في الطريق — صوت واهتزاز مختلفين لكل نوع."
-        info="التنبيهات جاية من الباك إند: حد هيركب، بلاغات طريق سواقين الخط، صيانة مستحقة، وأعطال." />
+        sub="أحداث عربيتك وكراسيك: حجز وإلغاء ودفع ووصول راكب وصيانة وعطل."
+        info="النوتفكيشن من أحداث عربيتك وكراسيك بس: حجز مؤكد أو اتلغى، دفع وصل، راكب وصل أو ما جاش، العربية اكتملت أو اتبدلت، صيانة وعطل وبلاغ طريق." />
+      <Card style={{ marginTop: 14 }}>
+        <Text style={styles.alertTitle}>نوتفكيشن الجهاز</Text>
+        <Text style={s.label}>{pushStateLabel(ctx.pushState)}</Text>
+        <View style={styles.grid2}>
+          {ctx.pushState?.enabled ? (
+            <PressBtn label="ابعت نوتفكيشن تيست" style={{ flex: 1 }}
+              busyKey="push-test"
+              onPress={() => ctx.run('push-test', ctx.testPush,
+                (message) => message)} />
+          ) : (
+            <PressBtn label="فعّل النوتفكيشن" style={{ flex: 1 }}
+              busyKey="push-enable"
+              onPress={() => ctx.run('push-enable', ctx.enablePush,
+                'النوتفكيشن اتفعّلت على الجهاز ده')} />
+          )}
+        </View>
+      </Card>
       <View style={styles.chips}>
         <PressBtn small kind="card" label={ctx.muted ? 'الصوت مكتوم' : 'الصوت شغال'}
           onPress={() => ctx.setMuted(!ctx.muted)} style={styles.chip} />
         <PressBtn small kind="card" label="حدّث" icon="refresh"
-          onPress={() => load(page)} notifyLabel="حدّثنا التنبيهات"
+          onPress={() => load(page, true)} notifyLabel="حدّثنا التنبيهات"
           style={styles.chip} />
       </View>
 
@@ -92,7 +124,7 @@ export function AlertsPage() {
       ) : null}
 
       {loading && !data ? <LoadingState text="بنفتح التنبيهات…" /> : null}
-      {error && !data ? <ErrorState message={error} onRetry={() => load(page)} /> : null}
+      {error && !data ? <ErrorState message={error} onRetry={() => load(page, true)} /> : null}
       {data && !alerts.length ? (
         <EmptyState title="مفيش تنبيهات" sub="أول ما يوصلك تنبيه هيظهر هنا." />
       ) : null}

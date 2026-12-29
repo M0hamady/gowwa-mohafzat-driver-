@@ -10,13 +10,21 @@ import {
   KEYS, hydrateLocal, readLocal, removeLocal, writeLocal,
 } from './storage';
 import {
-  authApi, driverApi, getSession, saveSession, setSessionDeadHandler,
+  authApi, driverApi, getSession, reloadSessionFromLocal, saveSession,
+  seedTripCache, setSessionDeadHandler,
 } from './api';
 import {
-  defaultTrip, sanitizeTripCache, statusLabel, tripsFromHome,
+  defaultTrip, sanitizeTripCache, shouldSendLocation, statusLabel,
+  tripsFromHome,
 } from './logic';
 import { listenRoute, parseRoute, writeRoute } from './router';
-import { captureLocation, vibrate } from './utils';
+import { captureLocation, vibrate, watchLocation } from './utils';
+import { ensurePermissions, readPermissions } from './permissions';
+import {
+  enableDriverPush, ensureDriverPushRegistration, onDriverPush,
+  readPushState, sendDriverPushTest, unregisterDriverPush,
+} from './push';
+import { pushTargetRoute, pushTestMessage } from './push-state';
 
 const DriverContext = createContext(null);
 
@@ -29,6 +37,8 @@ export function useDriver() {
 export function DriverProvider({ children }) {
   const [ready, setReady] = useState(Platform.OS === 'web');
   const [session, setSession] = useState(() => getSession());
+  const [lastPhone, setLastPhone] = useState(
+    () => readLocal(KEYS.lastPhone, '') || '');
   const [route, setRoute] = useState(() => parseRoute()
     || readLocal(KEYS.route, null) || 'trip');
   const [driver, setDriver] = useState(null);
@@ -45,6 +55,8 @@ export function DriverProvider({ children }) {
   const [doneFlash, setDoneFlash] = useState({});
   const [bootError, setBootError] = useState(null);
   const [noProfile, setNoProfile] = useState(false);
+  const [permissions, setPermissions] = useState(() => readPermissions());
+  const [pushState, setPushState] = useState(null);
   const lastToastAt = useRef(0);
   const stateRef = useRef({});
   stateRef.current = { session, route, tripId, trip, trips, muted };
@@ -62,7 +74,7 @@ export function DriverProvider({ children }) {
     if (Platform.OS === 'web' && typeof Notification !== 'undefined'
       && Notification.permission === 'granted'
       && typeof document !== 'undefined' && document.hidden) {
-      try { new Notification('سواقين جوّه محافظات', { body: message }); } catch { /* تجاهل */ }
+      try { new Notification('جوّه كابتن محافظات', { body: message }); } catch { /* تجاهل */ }
     }
   }, []);
 
@@ -89,8 +101,10 @@ export function DriverProvider({ children }) {
     return () => setSessionDeadHandler(null);
   }, [go, notify]);
 
-  const refreshHome = useCallback(async () => {
-    const data = await driverApi.home();
+  // force بس بضغطة «حدّث»؛ غير كده قراءة طازة من الكاش
+  // ما تحملش على السيرفر.
+  const refreshHome = useCallback(async (force = false) => {
+    const data = await driverApi.home({ force });
     setHome(data);
     setDriver(data.driver || null);
     setAlertsUnread(Number(data.alerts_unread || 0));
@@ -99,11 +113,11 @@ export function DriverProvider({ children }) {
     return { data, list };
   }, []);
 
-  const refreshTrip = useCallback(async (id) => {
+  const refreshTrip = useCallback(async (id, force = false) => {
     const targetId = id ?? stateRef.current.tripId;
     if (targetId == null) return null;
     try {
-      const detail = await driverApi.trip(targetId);
+      const detail = await driverApi.trip(targetId, { force });
       setTrip(detail);
       setTripCached(false);
       writeLocal(KEYS.lastTrip, { at: Date.now(), trip: sanitizeTripCache(detail) });
@@ -119,6 +133,17 @@ export function DriverProvider({ children }) {
     }
   }, []);
 
+  // تفاصيل رحلة راجعة من رد كتابة: تتطبق وتتزرع في الكاش
+  // بدل ما تتجاب من السيرفر تاني.
+  const applyTrip = useCallback((detail) => {
+    if (!detail?.id) return null;
+    setTrip(detail);
+    setTripCached(false);
+    seedTripCache(detail.id, detail);
+    writeLocal(KEYS.lastTrip, { at: Date.now(), trip: sanitizeTripCache(detail) });
+    return detail;
+  }, []);
+
   const selectTrip = useCallback(async (id, { open = true } = {}) => {
     setTripId(id);
     writeLocal(KEYS.tripId, id);
@@ -131,6 +156,11 @@ export function DriverProvider({ children }) {
   const boot = useCallback(async () => {
     setBootError(null);
     setNoProfile(false);
+    // الدخول المحفوظ محليًا يرجع قبل أي شاشة — على الموبايل
+    // الجلسة بتوصل بعد hydrate، فمن غير السطر ده كل فتحة
+    // كانت بتطلب تسجيل من الأول.
+    reloadSessionFromLocal();
+    setLastPhone(readLocal(KEYS.lastPhone, '') || '');
     if (!getSession()) {
       setSession(null);
       go('login');
@@ -143,12 +173,17 @@ export function DriverProvider({ children }) {
       const stored = readLocal(KEYS.tripId, null);
       const chosen = list.find((t) => String(t.id) === String(stored))
         || defaultTrip(data);
+      const wanted = parseRoute() || readLocal(KEYS.route, null);
       if (chosen) {
         setTripId(chosen.id);
         writeLocal(KEYS.tripId, chosen.id);
-        await refreshTrip(chosen.id).catch(() => {});
+        // تفاصيل الرحلة وقت الحاجة بس: لو هيفتح عليها أو على
+        // كراسيها. غير كده تتجاب أول ما يفتحها.
+        if (!wanted || wanted === 'login' || wanted === 'trip'
+          || wanted === 'seats') {
+          await refreshTrip(chosen.id).catch(() => {});
+        }
       }
-      const wanted = parseRoute() || readLocal(KEYS.route, null);
       go(wanted && wanted !== 'login' ? wanted : (chosen ? 'trip' : 'pick'));
     } catch (e) {
       if (e?.status === 404) {
@@ -184,19 +219,24 @@ export function DriverProvider({ children }) {
 
   const afterLogin = useCallback(async () => {
     setSession(getSession());
+    setLastPhone(readLocal(KEYS.lastPhone, '') || '');
     setNoProfile(false);
     const { data, list } = await refreshHome();
     const chosen = defaultTrip(data);
     if (chosen) {
       setTripId(chosen.id);
       writeLocal(KEYS.tripId, chosen.id);
-      await refreshTrip(chosen.id).catch(() => {});
+      // شاشة الاختيار محتاجة القائمة بس؛ تفاصيل الرحلة تتجاب
+      // لما يفتحها، مش تحميل على السيرفر من دلوقتي.
     }
     go('pick');
     return list;
-  }, [go, refreshHome, refreshTrip]);
+  }, [go, refreshHome]);
 
-  const logout = useCallback(() => {
+  const logout = useCallback(async () => {
+    // الجهاز ما يفضلش يرن لحساب خرج منه؛ إلغاء التسجيل قبل مسح
+    // الجلسة لأن الطلب محتاجها، وفشله ما يمنعش الخروج.
+    await unregisterDriverPush().catch(() => undefined);
     authApi.logout();
     setSession(null);
     setDriver(null);
@@ -204,6 +244,7 @@ export function DriverProvider({ children }) {
     setTrips([]);
     setTrip(null);
     setAlertsUnread(0);
+    setPushState(null);
     removeLocal(KEYS.lastTrip);
     go('login');
     notify('خرجت — سجّل دخولك لما ترجع');
@@ -251,8 +292,8 @@ export function DriverProvider({ children }) {
     notify(value ? 'كتمنا صوت التنبيهات' : 'الصوت رجع شغال');
   }, [notify]);
 
-  // اللوكيشن بضغطة «وصلت» بس: نقطة واحدة، ولو النت قاطع تتخزن
-  // وتتبعت مع أول أكشن جاي — مفيش إرسال وهو بيتحرك.
+  // نقطة لوكيشن فورية بضغطة «وصلت» فوق التتبع المستمر، ولو
+  // النت قاطع تتخزن وتتبعت أول ما يرجع.
   const sendLocationOnce = useCallback(async (targetTripId) => {
     const point = await captureLocation();
     if (!point.ok) {
@@ -295,6 +336,74 @@ export function DriverProvider({ children }) {
     return () => window.removeEventListener('online', onOnline);
   }, [flushLocationQueue]);
 
+  // اللوكيشن بيطلب أول ما السواق يدخل ويفضل يتاخد طول ما هو
+  // جوه: أول نقطة على طول، والإرسال للسيرفر مخفف (حركة ١٠٠ متر
+  // أو ٣٠ ثانية) وبيتخزن لو النت قاطع. بيقف مع الخروج بس.
+  const [locationState, setLocationState] = useState('idle');
+  useEffect(() => {
+    if (!session) { setLocationState('idle'); return undefined; }
+    let lastSent = null;
+    setLocationState('asking');
+    const stop = watchLocation(
+      (point) => {
+        setLocationState('on');
+        const targetTripId = stateRef.current.tripId;
+        if (targetTripId == null) return;
+        if (!shouldSendLocation(lastSent, point)) return;
+        lastSent = { point, at: Date.now() };
+        const { ok, ...body } = point;
+        driverApi.location(targetTripId, body).catch(() => {
+          const queue = readLocal(KEYS.locationQueue, []) || [];
+          writeLocal(KEYS.locationQueue,
+            [...queue, { tripId: targetTripId, body }].slice(-20));
+        });
+      },
+      (reason) => setLocationState(reason === 'denied' ? 'denied' : 'unavailable'),
+    );
+    return stop;
+  }, [session]);
+
+  // كل الأذونات أول دخول: اللي اتطلب قبل كده حالته محفوظة لوكال
+  // وما يتطلبش تاني، واللي لسه ما اتطلبش يتطلب مرة ويتحفظ.
+  const requestPermissions = useCallback(async (force = false) => {
+    const next = await ensurePermissions({ force });
+    setPermissions(next);
+    // إذن النوتفكيشن لوحده مش تسجيل جهاز: أول ما يبقى ممنوح،
+    // اشتراك/توكن الجهاز يتسجل عند السيرفر بهوية السواق.
+    if (next.notifications?.status === 'granted') {
+      setPushState(await ensureDriverPushRegistration());
+    } else {
+      setPushState(await readPushState().catch(() => null));
+    }
+    return next;
+  }, []);
+  const enablePush = useCallback(async () => {
+    const next = await enableDriverPush();
+    setPushState(next);
+    setPermissions(readPermissions());
+    return next;
+  }, []);
+  const testPush = useCallback(async () => {
+    const result = await sendDriverPushTest();
+    return pushTestMessage(result);
+  }, []);
+  // نوتفكيشن وصلت والتطبيق مفتوح: العداد يزيد والتوست يبان من
+  // غير تحميل على السيرفر؛ والضغطة عليها تفتح صفحة التنبيهات.
+  useEffect(() => {
+    if (!session) return undefined;
+    return onDriverPush((note) => {
+      if (note.tapped) { go(pushTargetRoute()); return; }
+      setAlertsUnread((prev) => prev + 1);
+      notify(note.body ? `${note.title} — ${note.body}` : note.title,
+        'تنبيه جديد');
+    });
+  }, [session, go, notify]);
+  useEffect(() => {
+    if (!session) return;
+    setPermissions(readPermissions());
+    requestPermissions().catch(() => {});
+  }, [session, requestPermissions]);
+
   const headerState = useMemo(() => {
     if (!session) return 'مش مسجل دخول';
     const parts = ['مسجل دخول'];
@@ -304,18 +413,20 @@ export function DriverProvider({ children }) {
   }, [session, driver, trip]);
 
   const value = useMemo(() => ({
-    ready, session, route, go, driver, home, trips, tripId, trip,
+    ready, session, lastPhone, route, go, driver, home, trips, tripId, trip,
     tripCached, alertsUnread, setAlertsUnread, muted, setMuted,
     toasts, notify, lastToastAt, sheet, openSheet, closeSheet, info,
     busy, doneFlash, run, boot, bootError, noProfile,
-    refreshHome, refreshTrip, selectTrip, afterLogin, logout,
-    sendLocationOnce, flushLocationQueue, headerState,
+    refreshHome, refreshTrip, applyTrip, selectTrip, afterLogin, logout,
+    sendLocationOnce, flushLocationQueue, headerState, locationState,
+    permissions, requestPermissions, pushState, enablePush, testPush,
     api: driverApi, auth: authApi,
-  }), [ready, session, route, go, driver, home, trips, tripId, trip,
+  }), [ready, session, lastPhone, route, go, driver, home, trips, tripId, trip,
     tripCached, alertsUnread, muted, setMuted, toasts, notify, sheet,
     openSheet, closeSheet, info, busy, doneFlash, run, boot, bootError,
-    noProfile, refreshHome, refreshTrip, selectTrip, afterLogin, logout,
-    sendLocationOnce, flushLocationQueue, headerState]);
+    noProfile, refreshHome, refreshTrip, applyTrip, selectTrip, afterLogin, logout,
+    sendLocationOnce, flushLocationQueue, headerState, locationState,
+    permissions, requestPermissions, pushState, enablePush, testPush]);
 
   return <DriverContext.Provider value={value}>{children}</DriverContext.Provider>;
 }

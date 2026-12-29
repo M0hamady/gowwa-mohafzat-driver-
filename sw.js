@@ -19,3 +19,45 @@ self.addEventListener('fetch', (e) => {
     }).catch(() => caches.match(e.request)),
   );
 });
+
+// نوتفكيشن السواق بره التطبيق: العنوان والنص من السيرفر، والضغطة
+// تفتح صفحة التنبيهات في نفس الأيقونة. التطبيق المفتوح يعرف على
+// طول برسالة، فيحدّث العداد من غير تحميل دوري على السيرفر.
+self.addEventListener('push', (event) => {
+  let payload = {};
+  try { payload = event.data ? event.data.json() : {}; } catch { payload = {}; }
+  const title = payload.title || 'جوّه كابتن محافظات';
+  const body = payload.body || 'وصلك تنبيه جديد. افتح التنبيهات.';
+  event.waitUntil((async () => {
+    const clients = await self.clients.matchAll({
+      type: 'window', includeUncontrolled: true,
+    });
+    clients.forEach((client) => client.postMessage({
+      type: 'mohafzat-driver-push', title, body, id: payload.id || null,
+    }));
+    await self.registration.showNotification(title, {
+      body,
+      tag: payload.id ? `mohafzat-driver-${payload.id}` : undefined,
+      icon: 'assets/icon.svg',
+      badge: 'assets/icon.svg',
+      dir: 'rtl',
+      lang: 'ar',
+      data: { url: './#/alerts' },
+    });
+  })());
+});
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const target = new URL('./#/alerts', self.registration.scope).href;
+  event.waitUntil((async () => {
+    const clients = await self.clients.matchAll({
+      type: 'window', includeUncontrolled: true,
+    });
+    const open = clients.find((client) => 'focus' in client);
+    if (open) {
+      if ('navigate' in open) await open.navigate(target).catch(() => undefined);
+      return open.focus();
+    }
+    return self.clients.openWindow(target);
+  })());
+});

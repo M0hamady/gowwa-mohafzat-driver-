@@ -2,30 +2,60 @@
 // في الباك إند أصلًا. عقد السواق driver/me/ من غير شركة: السواق
 // المستقل وسواق الشركة نفس الشاشات ونفس العقد.
 // قواعد: مهلة لكل طلب + «حاول تاني»، نفس الـGET وهو شغال يشارك
-// نفس الطلب، Idempotency-Key لكل كتابة، تجديد جلسة مرة واحدة
+// نفس الطلب، وقراءة اتجابت من أقل من دقيقة ما تتحملش من
+// السيرفر تاني إلا بضغطة «حدّث» أو بعد كتابة غيّرتها — مفيش
+// تحميل دوري. Idempotency-Key لكل كتابة، تجديد جلسة مرة واحدة
 // عند 401، والرفض القاطع بس يمسح الدخول المحفوظ.
-import { KEYS, deviceId, readLocal, writeLocal } from './storage';
-import { normalizePhone } from './logic';
+import {
+  KEYS, deviceId, flushLocal, readLocal, writeLocal,
+} from './storage';
+import { normalizePhone, validSavedSession } from './logic';
+import { createGetCache } from './cache';
 
 export const API_BASE = (process.env.EXPO_PUBLIC_API_URL
   || 'https://gowwa-backend.vercel.app').replace(/\/$/, '');
 const ROOT = '/api/v1/gowwa_mohafzat';
 const ACCOUNTS = '/api/v1/accounts_roles';
+const NOTIFY = '/api/v1/notifications_mailer';
+const PUSH_APP = 'mohafzat-driver';
 const TIMEOUT_MS = 12000;
 const TERMS_VERSION = '2026-11-29';
 const PRIVACY_VERSION = '2026-11-29';
 
-let session = readLocal(KEYS.session, null);
+let session = validSavedSession(readLocal(KEYS.session, null));
 let refreshPromise = null;
+const getCache = createGetCache();
 let onSessionDead = null;
 
 export function setSessionDeadHandler(fn) { onSessionDead = fn; }
 export function getSession() { return session; }
 
+// على الموبايل الجلسة المحفوظة بتوصل بعد hydrate (SecureStore
+// غير متزامن)، فالقراءة الأولى فوق بتلاقي فاضي. دي بتتنده بعد
+// hydrate وقبل أول شاشة عشان الدخول المحفوظ يرجع من غير ما
+// يطلب تسجيل كل مرة.
+export function reloadSessionFromLocal() {
+  session = validSavedSession(readLocal(KEYS.session, null));
+  return session;
+}
+
 export function saveSession(next) {
-  session = next && next.access ? { access: next.access, refresh: next.refresh || null } : null;
+  session = validSavedSession(next);
+  // دخول أو خروج: بيانات سواق ما تفضلش للي بعده.
+  if (!session) getCache.clear();
   writeLocal(KEYS.session, session);
   return session;
+}
+
+// دخول ناجح: الجلسة ورقم السواق نفسه بيتحفظوا محليًا، ونستنى
+// الكتابة تخلص فعلًا قبل ما نكمل — قفل التطبيق بعدها على طول
+// ما يضيّعش الدخول. كلمة المرور ما بتتحفظش أبدًا.
+async function keepLogin(phone, data) {
+  const saved = saveSession(data);
+  if (!saved) throw new Error('الدخول ما كملش، حاول تاني.');
+  writeLocal(KEYS.lastPhone, normalizePhone(phone));
+  await flushLocal();
+  return saved;
 }
 
 function errorMessage(data, status) {
@@ -112,16 +142,56 @@ async function refreshSession() {
 
 const inflightGets = new Map();
 
+// كتابة بتمسح قراءة اللي غيّرته بس، عشان أول فتح بعدها يجيب
+// الجديد — والباقي يفضل من الكاش من غير تحميل على السيرفر.
+function invalidateForWrite(path) {
+  if (path.includes('/auth/')) { getCache.clear(); return; }
+  if (path.includes('/alerts/') && path.endsWith('/ack/')) return;
+  if (path.includes('/road-report/')) { getCache.invalidate('/alerts/'); return; }
+  if (path.includes('/vehicle')) {
+    getCache.invalidate('/vehicle');
+    getCache.invalidate('/earnings/');
+    return;
+  }
+  if (path.includes('/location/')) { getCache.invalidate('/trips/'); return; }
+  if (path.includes('/trips/')) {
+    getCache.invalidate('/trips/');
+    getCache.invalidate('/home/');
+    getCache.invalidate('/earnings/');
+    getCache.invalidate('/alerts/');
+  }
+}
+
 function request(path, options = {}) {
   const method = (options.method || 'GET').toUpperCase();
-  if (method !== 'GET') return requestOnce(path, options);
+  if (method !== 'GET') {
+    return requestOnce(path, options).then((data) => {
+      invalidateForWrite(path);
+      return data;
+    });
+  }
+  if (!options.force) {
+    const cached = getCache.fresh(path);
+    if (cached !== null) return Promise.resolve(cached);
+  }
   const held = inflightGets.get(path);
   if (held) return held;
-  const flight = requestOnce(path, options).finally(() => {
-    if (inflightGets.get(path) === flight) inflightGets.delete(path);
-  });
+  const flight = requestOnce(path, options)
+    .then((data) => {
+      getCache.set(path, data);
+      return data;
+    })
+    .finally(() => {
+      if (inflightGets.get(path) === flight) inflightGets.delete(path);
+    });
   inflightGets.set(path, flight);
   return flight;
+}
+
+// رد كتابة راجع بتفاصيل الرحلة كاملة: يتزرع في الكاش فالشاشة
+// ما تجيبهاش من السيرفر تاني على طول.
+export function seedTripCache(id, detail) {
+  if (id != null && detail) getCache.set(driver(`trips/${id}/`), detail);
 }
 
 async function requestOnce(path, options = {}) {
@@ -141,7 +211,8 @@ const qs = (params) => {
     .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(String(v))}`);
   return parts.length ? `?${parts.join('&')}` : '';
 };
-const get = (path, params) => request(`${path}${qs(params)}`);
+const get = (path, params, opts) => request(`${path}${qs(params)}`,
+  { force: !!opts?.force });
 let writeSeq = 0;
 const write = (method, path, body, key) => request(path, {
   method,
@@ -160,8 +231,7 @@ export const authApi = {
   login: async (phone, password) => {
     const data = await post(`${ACCOUNTS}/auth/native/login/`,
       { phone: normalizePhone(phone), password });
-    if (!data?.access) throw new Error('الدخول ما كملش، حاول تاني.');
-    return saveSession(data);
+    return keepLogin(phone, data);
   },
   requestOtp: (phone, purpose) => post(`${ACCOUNTS}/auth/otp/request/`,
     { phone: normalizePhone(phone), purpose }),
@@ -176,16 +246,14 @@ export const authApi = {
       phone: normalizePhone(phone), setup_token: setupToken,
       new_password: newPassword,
     });
-    if (!data?.access) throw new Error('تعيين كلمة المرور ما كملش، حاول تاني.');
-    return saveSession(data);
+    return keepLogin(phone, data);
   },
   resetPassword: async (phone, resetToken, newPassword) => {
     const data = await post(`${ACCOUNTS}/auth/native/reset/`, {
       phone: normalizePhone(phone), reset_token: resetToken,
       new_password: newPassword,
     });
-    if (!data?.access) throw new Error('تعيين كلمة المرور ما كملش، حاول تاني.');
-    return saveSession(data);
+    return keepLogin(phone, data);
   },
   logout: () => { saveSession(null); },
 };
@@ -193,8 +261,8 @@ export const authApi = {
 // ---------- عقد السواق driver/me/ ----------
 const driver = (rest) => `${ROOT}/driver/me/${rest}`;
 export const driverApi = {
-  home: () => get(driver('home/')),
-  trip: (id) => get(driver(`trips/${id}/`)),
+  home: (opts) => get(driver('home/'), null, opts),
+  trip: (id, opts) => get(driver(`trips/${id}/`), null, opts),
   // اللوكيشن بيتبعت بضغطة «وصلت» بس — مفيش إرسال دوري وهو بيتحرك.
   location: (tripId, body, key) => post(driver(`trips/${tripId}/location/`), body, key),
   movement: (tripId, body) => post(driver(`trips/${tripId}/movement/`), body),
@@ -206,15 +274,39 @@ export const driverApi = {
     driver(`trips/${tripId}/reservations/${reservationId}/no-show/`)),
   collectCash: (tripId, reservationId) => post(
     driver(`trips/${tripId}/reservations/${reservationId}/collect-cash/`)),
+  // لينك دفع لكرسي عليه فلوس — السيرفر بيفتح جلسة الدفع أو يرجع
+  // الجلسة الشغالة، ومفيش حاجة بتتعلّم مدفوعة من هنا.
+  paymentLink: (tripId, reservationId) => post(
+    driver(`trips/${tripId}/reservations/${reservationId}/payment-link/`)),
   alight: (tripId, body) => post(driver(`trips/${tripId}/alight/`), body),
-  alerts: (page = 1) => get(driver('alerts/'), { page, page_size: 20 }),
+  alerts: (page = 1, opts) => get(driver('alerts/'), { page, page_size: 20 }, opts),
   ackAlert: (id) => post(driver(`alerts/${id}/ack/`)),
   roadReport: (tripId, body) => post(driver(`trips/${tripId}/road-report/`), body),
-  vehicle: () => get(driver('vehicle/')),
+  vehicle: (opts) => get(driver('vehicle/'), null, opts),
   updateVehicle: (body) => post(driver('vehicle/'), body),
-  vehicleRecords: (page = 1) => get(driver('vehicle/records/'),
-    { page, page_size: 20 }),
+  vehicleRecords: (page = 1, opts) => get(driver('vehicle/records/'),
+    { page, page_size: 20 }, opts),
   addVehicleRecord: (body) => post(driver('vehicle/records/'), body),
-  earnings: (page = 1) => get(driver('earnings/'), { page, page_size: 20 }),
-  work: () => get(driver('work/')),
+  earnings: (page = 1, opts) => get(driver('earnings/'), { page, page_size: 20 }, opts),
+  work: (opts) => get(driver('work/'), null, opts),
+};
+
+// ---------- نوتفكيشن السواق بره التطبيق ----------
+// هوية mohafzat-driver لوحدها عند السيرفر: اشتراك الويب/iOS من
+// اللينك، وتوكن الجهاز من الـAPK، والتجربة لنفس الحساب بس.
+export const notificationsApi = {
+  webPushConfig: () => get(`${NOTIFY}/push-device/`, { app: PUSH_APP }),
+  checkWebPush: (endpoint) => post(`${NOTIFY}/push-device/`,
+    { app: PUSH_APP, endpoint, check_only: true }),
+  registerWebPush: (endpoint, keys) => post(`${NOTIFY}/push-device/`,
+    { app: PUSH_APP, endpoint, keys }),
+  unregisterWebPush: (endpoint) => write('DELETE', `${NOTIFY}/push-device/`,
+    { app: PUSH_APP, endpoint }),
+  nativePushStatus: () => get(`${NOTIFY}/mobile-push-device/`, { app: PUSH_APP }),
+  registerNativePush: (token, platform) => post(
+    `${NOTIFY}/mobile-push-device/`, { token, platform, app: PUSH_APP }),
+  unregisterNativePush: (token) => write('DELETE',
+    `${NOTIFY}/mobile-push-device/`, { token }),
+  pushTest: (requestId) => post(`${NOTIFY}/push-device/test/`,
+    { app: PUSH_APP, request_id: requestId }),
 };

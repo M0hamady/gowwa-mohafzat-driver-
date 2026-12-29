@@ -13,7 +13,9 @@ import { countText, normalizePhone, tripCounts, tripWhenText } from './logic';
 export function LoginPage() {
   const ctx = useDriver();
   const [step, setStep] = useState('phone');
-  const [phone, setPhone] = useState('');
+  // الرقم المحفوظ محليًا من آخر دخول ناجح — الخانة تتملى جاهزة،
+  // وكلمة المرور بس اللي بتتكتب لو الجلسة انتهت.
+  const [phone, setPhone] = useState(() => ctx.lastPhone || '');
   const [password, setPassword] = useState('');
   const [code, setCode] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -170,7 +172,7 @@ export function PickTripPage() {
   const refresh = async () => {
     setLoading(true);
     setError(null);
-    try { await ctx.refreshHome(); } catch (e) { setError(e.message); }
+    try { await ctx.refreshHome(true); } catch (e) { setError(e.message); }
     setLoading(false);
   };
 

@@ -2,7 +2,9 @@
 // الحاسم باين دايمًا. محطات التحميل بس فيها زراير، المرور بيتعرف
 // من التحرك، واللوكيشن بضغطة «وصلت» بس.
 import React, { useCallback, useEffect, useState } from 'react';
-import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import {
+  AppState, StyleSheet, Text, View, useWindowDimensions,
+} from 'react-native';
 import { C } from './theme';
 import { useDriver } from './context';
 import {
@@ -19,11 +21,13 @@ export function useTripDetail() {
   const ctx = useDriver();
   const [loading, setLoading] = useState(!ctx.trip);
   const [error, setError] = useState(null);
-  const load = useCallback(async () => {
+  // load() العادية من الكاش لو البيانات طازة؛ load(true) بس
+  // بضغطة «حدّث». مفيش تحديث دوري على السيرفر.
+  const load = useCallback(async (force = false) => {
     if (ctx.tripId == null) { setLoading(false); return; }
     setError(null);
     try {
-      await ctx.refreshTrip(ctx.tripId);
+      await ctx.refreshTrip(ctx.tripId, force === true);
     } catch (e) {
       setError(e.message);
     } finally {
@@ -32,12 +36,24 @@ export function useTripDetail() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ctx.tripId]);
   useEffect(() => { load(); }, [load]);
-  // تحديث وانت شايف الشاشة بس — مفيش طلبات والشاشة مخفية.
+  // الرجوع للتطبيق بعد ما كان في الخلفية: طلب واحد لو البيانات
+  // قدمت، ومن الكاش لو لسه طازة.
   useEffect(() => {
-    const timer = setInterval(() => {
-      if (typeof document === 'undefined' || !document.hidden) load();
-    }, 60000);
-    return () => clearInterval(timer);
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') load();
+    });
+    const onVisible = () => {
+      if (typeof document !== 'undefined' && !document.hidden) load();
+    };
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', onVisible);
+    }
+    return () => {
+      sub.remove();
+      if (typeof document !== 'undefined') {
+        document.removeEventListener('visibilitychange', onVisible);
+      }
+    };
   }, [load]);
   return { loading, error, load };
 }
@@ -55,7 +71,7 @@ export function TripPage() {
     );
   }
   if (loading && !trip) return <LoadingState text="بنفتح رحلتك…" />;
-  if (error && !trip) return <ErrorState message={error} onRetry={load} />;
+  if (error && !trip) return <ErrorState message={error} onRetry={() => load(true)} />;
   if (!trip) return <EmptyState title="الرحلة مش باينة" sub="حدّث عشان تجيبها." />;
 
   const counts = tripCounts(trip);
@@ -74,12 +90,11 @@ export function TripPage() {
       locationMessage = ` · ${loc.message}`;
     }
     await ctx.flushLocationQueue();
-    if (detail && detail.id) {
-      await ctx.refreshTrip(trip.id).catch(() => {});
-    } else {
-      await ctx.refreshTrip(trip.id).catch(() => {});
+    // رد الحركة راجع بتفاصيل الرحلة كاملة — تتطبق على طول من
+    // غير طلب تاني، والقائمة تتحدث لما تتفتح لو قدمت.
+    if (!ctx.applyTrip(detail)) {
+      await ctx.refreshTrip(trip.id, true).catch(() => {});
     }
-    await ctx.refreshHome().catch(() => {});
     if (step.action === 'complete') {
       return `الرحلة خلصت${locationMessage}`;
     }
@@ -93,7 +108,7 @@ export function TripPage() {
           <Text style={styles.cachedTxt}>
             دي آخر بيانات وصلتك قبل النت ما يقطع — حدّث أول ما النت يرجع.
           </Text>
-          <PressBtn label="حدّث" small icon="refresh" onPress={load} />
+          <PressBtn label="حدّث" small icon="refresh" onPress={() => load(true)} />
         </Card>
       ) : null}
 
@@ -143,7 +158,7 @@ export function TripPage() {
             onPress={() => openDirections(nextStop)}
             notifyLabel="فتحنا اتجاهات خرائط الجهاز للمحطة الجاية"
             style={{ flex: 1 }} />
-          <PressBtn label="حدّث" kind="ghost" icon="refresh" onPress={load}
+          <PressBtn label="حدّث" kind="ghost" icon="refresh" onPress={() => load(true)}
             notifyLabel="حدّثنا بيانات الرحلة" style={{ flex: 1 }} />
         </View>
       </View>

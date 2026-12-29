@@ -30,13 +30,13 @@ const html = `<!doctype html>
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>سواقين جوّه محافظات</title>
-<meta name="description" content="أبلكيشن سواقين جوّه محافظات: رحلتي، كراسي، تنبيهات، عربيتي، فلوسي." />
+<title>جوّه كابتن محافظات</title>
+<meta name="description" content="أبلكيشن جوّه كابتن محافظات: رحلتي، كراسي، تنبيهات، عربيتي، فلوسي." />
 <meta name="theme-color" content="#0a1f14" />
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-<meta name="apple-mobile-web-app-title" content="سواقين جوّه" />
+<meta name="apple-mobile-web-app-title" content="جوّه كابتن محافظات" />
 <link rel="manifest" href="manifest.webmanifest" />
 <link rel="icon" href="assets/icon.svg" />
 <link rel="apple-touch-icon" href="assets/icon.svg" />

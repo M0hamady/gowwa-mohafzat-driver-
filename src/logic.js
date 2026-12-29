@@ -6,6 +6,26 @@
 
 export const NOT_RECORDED = 'لسه ما اتسجلش';
 
+// مفتاح التخزين المحلي: الويب بيحتفظ بمفاتيحه القديمة زي ما هي
+// عشان جلسة محفوظة ما تضيعش، والموبايل (SecureStore) مفاتيحه
+// حروف وأرقام و«-» و«_» و«.» بس — النقطتين «:» بيترفضوا هناك،
+// وده كان بيخلي تسجيل الدخول ما يتحفظش على الموبايل أصلًا.
+export function storageKeyFor(key, native) {
+  return native ? `gowwa-mohafzat-driver-${key}` : `gowwa-driver:${key}`;
+}
+
+// جلسة محفوظة صالحة للرجوع بيها: لازم توكن دخول فعلي، والريفريش
+// اختياري. أي شكل تاني يترمي بدل ما يدخل السواق في حالة نص دخول.
+export function validSavedSession(value) {
+  if (!value || typeof value !== 'object') return null;
+  if (typeof value.access !== 'string' || !value.access) return null;
+  return {
+    access: value.access,
+    refresh: typeof value.refresh === 'string' && value.refresh
+      ? value.refresh : null,
+  };
+}
+
 export function normalizePhone(raw) {
   let digits = String(raw || '').replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d))
     .replace(/\D/g, '');
@@ -223,6 +243,21 @@ export const SEAT_STATE_AR = {
   alighted: 'نزل', no_show: 'ما جاش', blocked: 'مقفول',
 };
 
+// حالة زرار الكرسي من الباك إند: «لما هو يوصل المكان بيفتح» —
+// الصعود والكاش وعدم الحضور مقفولين لحد ما العربية توصل محطة
+// الراكب، والسبب جاي من السيرفر نفسه.
+export function seatAction(seat, code) {
+  const actions = (seat && seat.actions) || [];
+  return actions.find((a) => a && a.code === code) || null;
+}
+
+export function seatActionLocked(seat, code) {
+  const action = seatAction(seat, code);
+  return action && action.enabled === false
+    ? (action.disabled_reason_ar || 'الأزرار تفتح لما العربية توصل محطة الراكب.')
+    : null;
+}
+
 export function seatPayment(seat) {
   const b = seat && seat.active_booking;
   if (!b) return null;
@@ -234,6 +269,43 @@ export function seatPayment(seat) {
   if (method === 'cash') return { code: 'cash_paid', label: 'كاش اتاخد' };
   if (status === 'paid') return { code: 'online_paid', label: 'مدفوع أونلاين' };
   return { code: 'online_due', label: 'أونلاين عليه' };
+}
+
+// «يقدر يعمل لينك دفع لكرسي»: أي كرسي عليه فلوس لسه (كاش أو
+// أونلاين) السواق يقدر يعمل له لينك دفع من ضغطة الكرسي ويبعته
+// للراكب. اللينك على الحجز كله، والرسوم ٥ جنيه مرة واحدة.
+// «يتابع الدفع زي العادي»: حالة متابعة واحدة لكل كرسي من الباك
+// إند — دفع وصل / لينك اتعمل مستني / كاش عليه / أونلاين عليه.
+export function seatPaymentTracking(seat) {
+  const t = seat?.active_booking?.payment_tracking;
+  if (t?.label_ar) return t;
+  const payment = seatPayment(seat);
+  if (!payment) return null;
+  if (payment.code === 'online_paid' || payment.code === 'cash_paid') {
+    return { code: 'paid', label_ar: 'الدفع وصل واتأكد ✅' };
+  }
+  if (payment.code === 'cash_due') {
+    return { code: 'cash_due', label_ar: 'كاش لسه ما اتحصّلش' };
+  }
+  return { code: 'online_due', label_ar: 'أونلاين لسه ما دفعش' };
+}
+
+export function seatNeedsPaymentLink(seat) {
+  const payment = seatPayment(seat);
+  return !!payment && ['cash_due', 'online_due'].includes(payment.code)
+    && ['reserved', 'boarded'].includes(seatStateCode(seat));
+}
+
+// «يضغط على كرسي بعد التحرك يسجل نزوله»: بعد ما العربية تتحرك،
+// ضغطة الكرسي المحجوز تسجل النزول حتى لو الصعود ما اتسجلش —
+// بس لو محطة ركوبه عدّت فعلًا (الباك إند بيفتح الأكشن ساعتها).
+export function seatCanAlight(trip, seat) {
+  const state = seatStateCode(seat);
+  if (state === 'boarded') return true;
+  if (state !== 'reserved' || statusCode(trip) !== 'departed') return false;
+  const action = seatAction(seat, 'alight');
+  // باك إند قديم من غير أكشن نزول مفتوح: ما نخترعش فتح من عندنا.
+  return !!action && action.enabled !== false;
 }
 
 // رسم العربية الحقيقي من layout الباك إند: 14 = سواق جنبه 2 وورا
@@ -301,7 +373,10 @@ export function destinationStops(trip) {
   const currentSeq = Math.max(0, ...stops
     .filter((s) => s.actual_departure_at || s.actual_arrival_at)
     .map((s) => s.sequence || 0));
-  return stops.filter((s) => (s.sequence || 0) > Math.max(1, currentSeq));
+  // محطة ركوب بس على الخط ده (زي مسجد الياسمين في ذهاب إسكندرية)
+  // ما تظهرش كنزول — الباك إند بيبعت is_alighting لكل محطة.
+  return stops.filter((s) => (s.sequence || 0) > Math.max(1, currentSeq)
+    && s.is_alighting !== false);
 }
 
 // ---------- التنبيهات والفلوس والعربية ----------
@@ -342,7 +417,9 @@ export function sanitizeTripCache(trip) {
     if (Array.isArray(value)) { value.forEach(scrub); return; }
     if (!value || typeof value !== 'object') return;
     ['phone', 'passenger_phone', 'code', 'token', 'qr_code', 'qr_payload',
-      'form_url', 'form_token', 'qr_image'].forEach((k) => { delete value[k]; });
+      'form_url', 'form_token', 'qr_image', 'whatsapp_url',
+      'whatsapp_message_ar', 'confirmation_message_ar', 'payment_url',
+      'checkout_url'].forEach((k) => { delete value[k]; });
     Object.values(value).forEach(scrub);
   };
   scrub(clone);
@@ -355,4 +432,25 @@ export function locationAgeText(iso, now = Date.now()) {
   if (mins < 1) return 'آخر لوكيشن اتبعت دلوقتي';
   if (mins === 1) return 'آخر لوكيشن اتبعت من دقيقة';
   return `آخر لوكيشن اتبعت من ${countText(mins)} دقيقة`;
+}
+
+// اللوكيشن بيطلب أول الدخول ويفضل يتاخد، بس الإرسال للسيرفر
+// مخفف: أول نقطة على طول، وبعدها لو اتحرك ١٠٠ متر أو عدى
+// ٣٠ ثانية — عشان ما نغرقش السيرفر بطلبات.
+export function distanceMeters(a, b) {
+  if (!a || !b) return Infinity;
+  const rad = (d) => (d * Math.PI) / 180;
+  const dLat = rad(b.latitude - a.latitude);
+  const dLng = rad(b.longitude - a.longitude);
+  const h = Math.sin(dLat / 2) ** 2
+    + Math.cos(rad(a.latitude)) * Math.cos(rad(b.latitude))
+    * Math.sin(dLng / 2) ** 2;
+  return 6371000 * 2 * Math.asin(Math.sqrt(h));
+}
+
+export function shouldSendLocation(last, point, now = Date.now()) {
+  if (!point) return false;
+  if (!last) return true;
+  if (now - last.at >= 30000) return true;
+  return distanceMeters(last.point, point) >= 100;
 }
