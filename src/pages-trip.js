@@ -12,8 +12,9 @@ import {
   Pill, PressBtn, StationSteps, StatCard, styles as s,
 } from './components';
 import {
-  countText, locationAgeText, nextStepFor, nextStopFor, statusCode,
-  statusLabel, stopName, tripCounts, tripWhenText,
+  IN_TRIP_REASON, countText, isTripLive, locationAgeText, nextStepFor,
+  nextStopFor, statusCode, statusLabel, stopName, tripCounts,
+  tripWhenText,
 } from './logic';
 import { openDirections } from './utils';
 
@@ -173,6 +174,23 @@ export function TripPage() {
           sub="إنت اللي محددها"
           info="مهلة انتظار الراكب اللي إنت محددها، وعدم الحضور ما يتسجلش قبلها." />
       </View>
+
+      <PressBtn kind="card" label="اعمل رحلة جديدة"
+        disabled={isTripLive(trip)}
+        disabledReason={isTripLive(trip) ? IN_TRIP_REASON : undefined}
+        onPress={() => ctx.go('createTrip')}
+        style={styles.rowBtn}>
+        <View style={styles.rowIcon}><Icon name="bus" size={24} color={C.yel} /></View>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.rowTitle}>اعمل رحلة جديدة</Text>
+          <Text style={s.label}>
+            {isTripLive(trip)
+              ? 'إنت في رحلة دلوقتي — خلّصها الأول وبعدها اعمل رحلة جديدة'
+              : 'آخر خط اشتغلت عليه أول اختيار — من الكيان أو إلى الكيان'}
+          </Text>
+        </View>
+        <Pill text={isTripLive(trip) ? 'في رحلة' : 'جديدة'} kind="y" />
+      </PressBtn>
 
       <PressBtn kind="card" label="غيّر الرحلة" onPress={() => ctx.go('pick')}
         style={styles.rowBtn}>

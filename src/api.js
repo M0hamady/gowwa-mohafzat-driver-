@@ -154,6 +154,13 @@ function invalidateForWrite(path) {
     return;
   }
   if (path.includes('/location/')) { getCache.invalidate('/trips/'); return; }
+  if (path.includes('/quick-trip/')) {
+    getCache.invalidate('/home/');
+    getCache.invalidate('/trips/');
+    getCache.invalidate('/quick-trip/');
+    getCache.invalidate('/alerts/');
+    return;
+  }
   if (path.includes('/trips/')) {
     getCache.invalidate('/trips/');
     getCache.invalidate('/home/');
@@ -262,6 +269,9 @@ export const authApi = {
 const driver = (rest) => `${ROOT}/driver/me/${rest}`;
 export const driverApi = {
   home: (opts) => get(driver('home/'), null, opts),
+  // اعمل رحلة: الخطوط مرتبة آخر خط اشتغل عليه أول اختيار.
+  quickTripOptions: (opts) => get(driver('quick-trip/options/'), null, opts),
+  createQuickTrip: (body, key) => post(driver('quick-trip/'), body, key),
   trip: (id, opts) => get(driver(`trips/${id}/`), null, opts),
   // اللوكيشن بيتبعت بضغطة «وصلت» بس — مفيش إرسال دوري وهو بيتحرك.
   location: (tripId, body, key) => post(driver(`trips/${tripId}/location/`), body, key),

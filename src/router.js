@@ -5,6 +5,7 @@ import { Platform } from 'react-native';
 export const ROUTES = {
   login: { path: '#/login', name: 'تسجيل الدخول', tab: false },
   pick: { path: '#/pick-trip', name: 'اختيار الرحلة', tab: false },
+  createTrip: { path: '#/create-trip', name: 'اعمل رحلة', tab: false },
   trip: { path: '#/trip', name: 'رحلتي', tab: true },
   seats: { path: '#/seats', name: 'كراسي', tab: true },
   alerts: { path: '#/alerts', name: 'تنبيهات', tab: true },

@@ -220,3 +220,50 @@ test('payment tracking follows the seat like normal', () => {
   assert.equal(seatPaymentTracking(cash).code, 'cash_due');
   assert.equal(seatPaymentTracking({}), null);
 });
+
+import {
+  IN_TRIP_REASON, isTripLive, quickTripDefaults, quickTripDeparture,
+  validateQuickTrip,
+} from '../src/logic.js';
+
+test('no new trip while he is in a trip: boarding/departed are live', () => {
+  assert.equal(isTripLive({ status: { code: 'boarding' } }), true);
+  assert.equal(isTripLive({ status: 'departed' }), true);
+  assert.equal(isTripLive({ status: { code: 'published' } }), false);
+  assert.equal(isTripLive({ status: { code: 'completed' } }), false);
+  assert.equal(isTripLive(null), false);
+  assert.match(IN_TRIP_REASON, /إنت في رحلة دلوقتي/);
+});
+
+test('quick trip defaults: last line first, opposite direction, fare and time ready', () => {
+  const options = { lines: [
+    { key: 'a', label_ar: 'إسكندرية', default_direction: 'to_kayan',
+      directions: { to_kayan: { default_fare: '260.00' },
+        from_kayan: { default_fare: '260.00' } } },
+    { key: 'b', label_ar: 'طنطا', default_direction: 'from_kayan',
+      directions: { from_kayan: { default_fare: '150.00' } } },
+  ] };
+  const defaults = quickTripDefaults(
+    options, new Date(2026, 11, 30, 13, 11));
+  assert.equal(defaults.lineKey, 'a');
+  assert.equal(defaults.direction, 'to_kayan');
+  assert.equal(defaults.fare, '260');
+  assert.equal(defaults.dayOffset, 0);
+  assert.equal(defaults.time, '14:00');
+});
+
+test('quick trip validation speaks plain Egyptian', () => {
+  const line = { directions: { from_kayan: {} } };
+  const now = new Date(2026, 11, 30, 13, 11);
+  assert.match(validateQuickTrip(
+    { line, direction: 'to_kayan', dayOffset: 0, time: '14:00', fare: '150' },
+    now), /الاتجاه/);
+  assert.match(validateQuickTrip(
+    { line, direction: 'from_kayan', dayOffset: 0, time: '12:00', fare: '150' },
+    now), /لسه جاي/);
+  assert.equal(validateQuickTrip(
+    { line, direction: 'from_kayan', dayOffset: 1, time: '09:00', fare: '150' },
+    now), null);
+  assert.equal(
+    quickTripDeparture(1, '09:00', now).getDate(), 31);
+});

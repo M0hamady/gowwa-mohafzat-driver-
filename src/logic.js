@@ -454,3 +454,56 @@ export function shouldSendLocation(last, point, now = Date.now()) {
   if (now - last.at >= 30000) return true;
   return distanceMeters(last.point, point) >= 100;
 }
+
+// «مفيش رحلة وهو في رحلة» (محمد 2026-12-30): الرحلة الشغالة هي
+// الصعود أو في الطريق؛ وهو فيها ما يعملش رحلة جديدة.
+export const IN_TRIP_REASON =
+  'إنت في رحلة دلوقتي — مفيش رحلة جديدة وانت في رحلة. خلّص رحلتك الأول وبعدها اعمل رحلة جديدة.';
+
+export function isTripLive(trip) {
+  return ['boarding', 'departed'].includes(statusCode(trip));
+}
+
+// ---------- اعمل رحلة في أقل خطوات ----------
+// آخر خط اشتغل عليه أول اختيار (الباك إند مرتّبهم)، الاتجاه
+// الديفولت عكس آخر اتجاه اشتغله، المعاد بعد نص ساعة على أقرب
+// نص ساعة، والسعر سعر الخط. السواق يغيّر اللي عايزه بس.
+export function quickTripDefaults(options, now = new Date()) {
+  const line = options?.lines?.[0] || null;
+  const direction = line?.default_direction || 'from_kayan';
+  const fare = line?.directions?.[direction]?.default_fare;
+  const target = new Date(now.getTime() + 30 * 60000);
+  target.setMinutes(Math.ceil(target.getMinutes() / 30) * 30, 0, 0);
+  const dayOffset = Math.round(
+    (new Date(target.getFullYear(), target.getMonth(), target.getDate())
+      - new Date(now.getFullYear(), now.getMonth(), now.getDate()))
+    / 86400000);
+  const pad = (n) => String(n).padStart(2, '0');
+  return {
+    lineKey: line?.key || null,
+    direction,
+    fare: fare != null ? String(Number(fare)) : '',
+    dayOffset: Math.min(2, Math.max(0, dayOffset)),
+    time: `${pad(target.getHours())}:${pad(target.getMinutes())}`,
+  };
+}
+
+export function quickTripDeparture(dayOffset, time, now = new Date()) {
+  const match = /^(\d{1,2}):(\d{2})$/.exec(String(time || '').trim());
+  if (!match) return null;
+  const date = new Date(now.getFullYear(), now.getMonth(),
+    now.getDate() + Number(dayOffset || 0),
+    Number(match[1]), Number(match[2]), 0, 0);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+export function validateQuickTrip({ line, direction, dayOffset, time, fare },
+  now = new Date()) {
+  if (!line) return 'اختار الخط الأول';
+  if (!line.directions?.[direction]) return 'اختار الاتجاه: من الكيان أو إلى الكيان';
+  const departure = quickTripDeparture(dayOffset, time, now);
+  if (!departure) return 'اكتب ساعة التحرك زي 16:30';
+  if (departure <= now) return 'معاد التحرك لازم يكون لسه جاي — اختار معاد بعد دلوقتي';
+  if (!(Number(fare) > 0)) return 'اكتب سعر الكرسي';
+  return null;
+}

@@ -8,7 +8,10 @@ import { useDriver } from './context';
 import {
   Card, ErrorState, Field, Icon, Pill, PressBtn, styles as s,
 } from './components';
-import { countText, normalizePhone, tripCounts, tripWhenText } from './logic';
+import {
+  IN_TRIP_REASON, countText, isTripLive, normalizePhone, tripCounts,
+  tripWhenText,
+} from './logic';
 
 export function LoginPage() {
   const ctx = useDriver();
@@ -182,6 +185,16 @@ export function PickTripPage() {
       <Text style={s.sub}>
         أول رحلة موجودة متعلمة ديفولت — دوس عليها أو اختار غيرها، وكل الشغل هيبقى منها.
       </Text>
+      <PressBtn label="اعمل رحلة بنفسك" icon="bus"
+        disabled={trips.some(isTripLive)}
+        disabledReason={trips.some(isTripLive) ? IN_TRIP_REASON : undefined}
+        notifyLabel="اعمل رحلة في أقل خطوات"
+        onPress={() => ctx.go('createTrip')} style={{ marginBottom: 6 }} />
+      {trips.some(isTripLive) ? (
+        <Text style={[s.label, { marginBottom: 6 }]}>
+          إنت في رحلة دلوقتي — خلّصها الأول وبعدها اعمل رحلة جديدة.
+        </Text>
+      ) : null}
       {error ? <ErrorState message={error} onRetry={refresh} /> : null}
       {!trips.length && !error ? (
         <Card style={{ alignItems: 'center', paddingVertical: 28 }}>
@@ -190,7 +203,7 @@ export function PickTripPage() {
             مفيش رحلات متعيّنة ليك دلوقتي
           </Text>
           <Text style={[s.sub, { textAlign: 'center' }]}>
-            أول ما الإدارة تعيّن ليك رحلة هتظهر هنا. حدّث عشان تتأكد.
+            اعمل رحلتك بنفسك من الزرار اللي فوق، أو حدّث عشان تتأكد من رحلات الإدارة.
           </Text>
           <PressBtn label="حدّث" icon="refresh" onPress={refresh}
             style={{ alignSelf: 'stretch' }} />
