@@ -267,3 +267,54 @@ test('quick trip validation speaks plain Egyptian', () => {
   assert.equal(
     quickTripDeparture(1, '09:00', now).getDate(), 31);
 });
+
+import { bookingPickup, bookingPickupRows } from '../src/logic.js';
+
+test('each booking says what time and from where when he opens the car', () => {
+  const trip = {
+    stops: [
+      { id: 31, sequence: 1, station_name: 'خدمات النرجس — كارما 1',
+        planned_arrival_at: '2027-01-01T08:30:00',
+        planned_departure_at: '2027-01-01T09:00:00' },
+      { id: 32, sequence: 2, station_name: 'مسجد الياسمين — كارما 2',
+        planned_arrival_at: '2027-01-01T08:30:00',
+        planned_departure_at: '2027-01-01T09:00:00' },
+      { id: 33, sequence: 3, station_name: 'الموقف — إسكندرية' },
+    ],
+    seats: [
+      { id: 9, label: '9', state: { code: 'reserved' }, active_booking: {
+        reservation_id: 2, passenger_name: 'دعاء',
+        from_stop: { id: 32, station_name: 'مسجد الياسمين — كارما 2', sequence: 2 },
+        to_stop: { station_name: 'الموقف — إسكندرية' },
+        payment_method: { code: 'cash' }, payment_status: { code: 'unpaid' } } },
+      { id: 10, label: '10', state: { code: 'reserved' }, active_booking: {
+        reservation_id: 2, passenger_name: 'دعاء',
+        from_stop: { id: 32, station_name: 'مسجد الياسمين — كارما 2', sequence: 2 },
+        to_stop: { station_name: 'الموقف — إسكندرية' },
+        payment_method: { code: 'cash' }, payment_status: { code: 'unpaid' } } },
+      { id: 6, label: '6', state: { code: 'reserved' }, active_booking: {
+        reservation_id: 1, passenger_name: 'مريم',
+        from_stop: { id: 31, station_name: 'خدمات النرجس — كارما 1', sequence: 1 },
+        to_stop: { station_name: 'الموقف — إسكندرية' },
+        payment_method: { code: 'cash' }, payment_status: { code: 'unpaid' } } },
+    ],
+  };
+  const rows = bookingPickupRows(trip);
+  // الحجز الواحد سطر واحد بكراسيه، ومرتب بمعاد الركوب والمحطة.
+  assert.equal(rows.length, 2);
+  assert.deepEqual(rows.map((r) => r.seatLabels), [['6'], ['9', '10']]);
+  assert.match(rows[0].pickup.label, /التجمع 8:30 الصبح/);
+  assert.match(rows[0].pickup.label, /التحرك 9:00 الصبح من خدمات النرجس/);
+  assert.match(rows[1].pickup.label, /من مسجد الياسمين/);
+  // معاد واحد على المحطة يبقى «الركوب الساعة كذا من كذا».
+  const one = bookingPickup(
+    { stops: [{ id: 41, sequence: 1, station_name: 'المعرض — طنطا',
+      planned_departure_at: '2027-01-02T14:30:00' }] },
+    { from_stop: { id: 41, station_name: 'المعرض — طنطا', sequence: 1 } });
+  assert.match(one.label, /الركوب .*الساعة 2:30 العصر من المعرض/);
+  // مفيش معاد متسجل: المحطة باينة والساعة ما تتخترعش.
+  const none = bookingPickup({ stops: [] },
+    { from_stop: { station_name: 'بنها' } });
+  assert.match(none.label, /الركوب من بنها · المعاد لسه ما اتسجلش/);
+});
+

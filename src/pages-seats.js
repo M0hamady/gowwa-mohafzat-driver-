@@ -10,7 +10,8 @@ import {
   ScreenTitle, SeatMap, StatCard, styles as s,
 } from './components';
 import {
-  SEAT_STATE_AR, countText, destinationStops, moneyText, normalizePhone,
+  SEAT_STATE_AR, bookingPickup, bookingPickupRows, countText,
+  destinationStops, moneyText, normalizePhone,
   seatActionLocked, seatCanAlight, seatNeedsPaymentLink, seatPayment,
   seatPaymentTracking,
   seatStateCode, seatSummary, stopName,
@@ -34,6 +35,7 @@ export function SeatsPage() {
 
   const summary = seatSummary(trip);
   const paid = trip.payment_summary || {};
+  const pickupRows = bookingPickupRows(trip);
 
   // بعد أكشن الكراسي بس اللي محتاجة تتحدث؛ قائمة الرحلات
   // تتجاب لما تتفتح لو قدمت — مش طلبين بعد كل ضغطة.
@@ -55,8 +57,8 @@ export function SeatsPage() {
   return (
     <View>
       <ScreenTitle title="كراسي"
-        sub="اضغط أي كرسي — كل خطوة لوحدها. مين دفع ومين لسه باين بالأيكون واللون."
-        info="خريطة عربيتك الحقيقية من الباك إند: 14 راكب سواق جنبه 2 وورا أربع كنبات ×3، والميني باص صفين وممر في النص." />
+        sub="اضغط أي كرسي — كل خطوة لوحدها. وتحت العربية كل حجز بمعاد ركوبه ومحطته."
+        info="خريطة عربيتك الحقيقية من الباك إند: 14 راكب سواق جنبه 2 وورا أربع كنبات ×3، والميني باص صفين وممر في النص. وتحت الخريطة قائمة الحجوزات مرتبة بمعاد الركوب: ده حجز الساعة كام ومنين." />
       <View style={styles.grid3}>
         <StatCard label="دفعوا أونلاين" style={{ flex: 1 }}
           value={countText(paid.paid_count ?? summary.paidOnline)}
@@ -69,6 +71,24 @@ export function SeatsPage() {
           sub={`ركب ${countText(summary.boarded)}`} />
       </View>
       <SeatMap trip={trip} onSeat={openSeat} />
+      <Card style={{ marginTop: 14 }}>
+        <Text style={styles.pickupTitle}>الحجوزات — الساعة كام ومنين؟</Text>
+        {pickupRows.length ? pickupRows.map((row) => (
+          <View key={row.key} style={styles.pickupRow}>
+            <Text style={styles.pickupWhen}>{row.pickup.label}</Text>
+            <Text style={s.sub}>
+              كرسي {row.seatLabels.join(' و')} ·{' '}
+              {row.booking.passenger_name || 'راكب'} ·{' '}
+              {SEAT_STATE_AR[row.state] || row.state}
+              {row.payment ? ` · ${row.payment.label}` : ''}
+              {row.booking.to_stop?.station_name
+                ? ` · نازل ${row.booking.to_stop.station_name}` : ''}
+            </Text>
+          </View>
+        )) : (
+          <Text style={s.sub}>لسه مفيش حجوزات على العربية دي.</Text>
+        )}
+      </Card>
       <PressBtn label="تحقق من تذكرة — QR أو موبايل" kind="green" icon="qr"
         onPress={() => ctx.openSheet('تحقق من تذكرة',
           <VerifySteps onDone={refreshAll} />)} />
@@ -103,6 +123,9 @@ function SeatActions({ trip, seat, onDone }) {
           <Text style={styles.passenger}>
             {booking.passenger_name || 'راكب'}
             {booking.phone_last4 ? ` · موبايله آخره ${booking.phone_last4}` : ''}
+          </Text>
+          <Text style={styles.pickupWhen}>
+            {bookingPickup(trip, booking).label}
           </Text>
           <Text style={s.sub}>
             {booking.from_stop?.station_name || ''} ← {booking.to_stop?.station_name || ''}
@@ -479,6 +502,9 @@ function VerifySteps({ onDone }) {
         <Text style={styles.passenger}>
           {match.already_boarded ? 'ركب خلاص' : 'تذكرة صح'} — كرسي {match.seat_label}
         </Text>
+        <Text style={[styles.pickupWhen, { textAlign: 'center' }]}>
+          {bookingPickup(ctx.trip, match).label}
+        </Text>
         <Text style={[s.sub, { textAlign: 'center' }]}>
           {match.passenger_name || 'راكب'} · {match.from_station} ← {match.to_station}
           {' · '}{match.payment_status?.label_ar || ''}
@@ -549,6 +575,13 @@ function VerifySteps({ onDone }) {
 const styles = StyleSheet.create({
   grid3: { flexDirection: 'row', gap: 10 },
   passenger: { fontSize: 19, fontWeight: '900', color: C.txt },
+  pickupTitle: { fontSize: 18, fontWeight: '900', color: C.txt, marginBottom: 6 },
+  pickupRow: {
+    paddingVertical: 10, borderTopWidth: 1, borderTopColor: C.line,
+  },
+  pickupWhen: {
+    fontSize: 17, fontWeight: '900', color: C.yel, marginTop: 4,
+  },
   optBtn: { justifyContent: 'space-between', paddingVertical: 15, marginTop: 9 },
   optTxt: { fontWeight: '900', color: C.txt, fontSize: 16, flex: 1 },
   bigCheck: { fontSize: 58, marginBottom: 6 },

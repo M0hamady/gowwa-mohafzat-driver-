@@ -13,8 +13,8 @@ import {
 } from './components';
 import {
   IN_TRIP_REASON, countText, isTripLive, locationAgeText, nextStepFor,
-  nextStopFor, statusCode, statusLabel, stopName, tripCounts,
-  tripWhenText,
+  nextStopFor,
+  statusCode, statusLabel, stopName, tripCounts, tripWhenText,
 } from './logic';
 import { openDirections } from './utils';
 
@@ -175,21 +175,22 @@ export function TripPage() {
           info="مهلة انتظار الراكب اللي إنت محددها، وعدم الحضور ما يتسجلش قبلها." />
       </View>
 
-      <PressBtn kind="card" label="اعمل رحلة جديدة"
+      <PressBtn kind="card" label="اعمل رحلة دلوقتي"
         disabled={isTripLive(trip)}
         disabledReason={isTripLive(trip) ? IN_TRIP_REASON : undefined}
+        notifyLabel="اختار الخط والوجهة الأول"
         onPress={() => ctx.go('createTrip')}
         style={styles.rowBtn}>
         <View style={styles.rowIcon}><Icon name="bus" size={24} color={C.yel} /></View>
         <View style={{ flex: 1 }}>
-          <Text style={styles.rowTitle}>اعمل رحلة جديدة</Text>
+          <Text style={styles.rowTitle}>اعمل رحلة دلوقتي</Text>
           <Text style={s.label}>
             {isTripLive(trip)
               ? 'إنت في رحلة دلوقتي — خلّصها الأول وبعدها اعمل رحلة جديدة'
-              : 'آخر خط اشتغلت عليه أول اختيار — من الكيان أو إلى الكيان'}
+              : 'اختار الخط والوجهة: من الكيان أو إلى الكيان، وبعدها ضغطة إنشاء'}
           </Text>
         </View>
-        <Pill text={isTripLive(trip) ? 'في رحلة' : 'جديدة'} kind="y" />
+        <Pill text={isTripLive(trip) ? 'في رحلة' : 'اختار'} kind="y" />
       </PressBtn>
 
       <PressBtn kind="card" label="غيّر الرحلة" onPress={() => ctx.go('pick')}

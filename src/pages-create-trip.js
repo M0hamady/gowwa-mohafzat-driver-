@@ -1,7 +1,7 @@
-// اعمل رحلة في أقل خطوات (محمد 2026-12-30): شاشة واحدة —
-// آخر خط اشتغل عليه أول اختيار واللي قبله تاني، الاتجاه من الكيان
-// أو إلى الكيان، المعاد والسعر جاهزين، وضغطة واحدة تعمل الرحلة
-// وتنشرها للحجز متعينة عليه.
+// اعمل رحلة دلوقتي في أقل خطوات (محمد 2026-12-30): لازم يختار
+// الخط والوجهة الأول — آخر خط اشتغل عليه أول اختيار واللي قبله
+// تاني، والوجهة من الكيان أو إلى الكيان — وبعدها ضغطة إنشاء
+// واحدة تنشرها للحجز متعينة عليه.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { C } from './theme';
@@ -76,7 +76,7 @@ export function CreateTripPage() {
     const activeTrip = options?.active_trip;
     return (
       <View>
-        <Text style={s.h1}>اعمل رحلة</Text>
+        <Text style={s.h1}>اعمل رحلة دلوقتي</Text>
         <Card>
           <Text style={s.sub}>
             {options?.cannot_reason_ar
@@ -134,10 +134,10 @@ export function CreateTripPage() {
 
   return (
     <View>
-      <Text style={s.h1}>اعمل رحلة</Text>
+      <Text style={s.h1}>اعمل رحلة دلوقتي</Text>
       <Text style={s.sub}>
-        آخر خط اشتغلت عليه أول اختيار، واللي قبله تاني. اختار الاتجاه
-        والمعاد والسعر، وضغطة واحدة تنشرها للحجز.
+        اختار الخط والوجهة الأول: آخر خط اشتغلت عليه أول اختيار،
+        واللي قبله تاني. وبعدها ضغطة إنشاء واحدة تنشرها للحجز.
       </Text>
 
       <Text style={styles.step}>١ · الخط</Text>
@@ -165,7 +165,7 @@ export function CreateTripPage() {
         );
       })}
 
-      <Text style={styles.step}>٢ · الاتجاه</Text>
+      <Text style={styles.step}>٢ · الوجهة</Text>
       <View style={styles.two}>
         {['from_kayan', 'to_kayan'].map((code) => {
           const option = line?.directions?.[code];

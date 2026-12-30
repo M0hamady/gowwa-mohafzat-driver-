@@ -341,6 +341,81 @@ export function seatRows(trip) {
   return rows;
 }
 
+// «لما يفتح العربية يبقى عارف ده حجز الساعة كام منين»
+// (محمد 2026-12-30): كل حجز بمعاد ركوبه ومحطته. التجمع هو
+// planned_arrival والتحرك planned_departure على محطة الركوب
+// نفسها؛ لو الاتنين واحد أو واحد بس موجود يبقى «الركوب الساعة
+// كذا»، ولو مفيش معاد متسجل ما نخترعش ساعة.
+export function bookingPickup(trip, booking) {
+  if (!booking) return null;
+  const from = booking.from_stop || {};
+  const fromId = from.id ?? from.trip_stop_id ?? booking.from_stop_id;
+  const stop = tripStops(trip).find((s) => (
+    (fromId != null && String(s.id ?? s.trip_stop_id) === String(fromId))
+    || (from.sequence != null
+      && String(s.sequence) === String(from.sequence)))) || {};
+  const station = from.station_name || from.name_ar || from.name
+    || booking.from_station || stopName(stop);
+  const gatheringAt = from.planned_arrival_at || stop.planned_arrival_at
+    || booking.pickup_gathering_at || null;
+  const departureAt = from.planned_departure_at
+    || stop.planned_departure_at || booking.pickup_at || null;
+  const day = dayText(gatheringAt || departureAt);
+  let label;
+  if (gatheringAt && departureAt && gatheringAt !== departureAt) {
+    label = `${day ? `${day} · ` : ''}التجمع ${timeText(gatheringAt)}`
+      + ` · التحرك ${timeText(departureAt)} من ${station}`;
+  } else if (departureAt || gatheringAt) {
+    label = `الركوب ${day ? `${day} ` : ''}الساعة `
+      + `${timeText(departureAt || gatheringAt)} من ${station}`;
+  } else {
+    label = `الركوب من ${station} · المعاد لسه ما اتسجلش`;
+  }
+  return {
+    station, gatheringAt, departureAt,
+    sequence: from.sequence ?? stop.sequence ?? null,
+    label,
+  };
+}
+
+// قائمة حجوزات العربية: الحجز الواحد سطر واحد حتى لو كذا كرسي،
+// مرتبة بمعاد الركوب وبعده ترتيب المحطة، عشان السواق يعرف
+// مين جاي الساعة كام ومنين من أول ما يفتح الكراسي.
+export function bookingPickupRows(trip) {
+  const byReservation = new Map();
+  ((trip && trip.seats) || []).forEach((seat) => {
+    const booking = seat && seat.active_booking;
+    if (!booking) return;
+    const key = String(booking.reservation_id ?? booking.reference
+      ?? `seat-${seat.id}`);
+    if (!byReservation.has(key)) {
+      byReservation.set(key, {
+        key,
+        booking,
+        pickup: bookingPickup(trip, booking),
+        seatLabels: [],
+        state: seatStateCode(seat),
+        payment: seatPayment(seat),
+      });
+    }
+    byReservation.get(key).seatLabels.push(seat.label);
+  });
+  const when = (row) => {
+    const iso = row.pickup?.gatheringAt || row.pickup?.departureAt;
+    const time = iso ? new Date(iso).getTime() : NaN;
+    return Number.isNaN(time) ? Number.MAX_SAFE_INTEGER : time;
+  };
+  return [...byReservation.values()]
+    .map((row) => ({
+      ...row,
+      seatLabels: row.seatLabels.slice()
+        .sort((a, b) => Number(a) - Number(b)),
+    }))
+    .sort((a, b) => when(a) - when(b)
+      || (a.pickup?.sequence ?? 999) - (b.pickup?.sequence ?? 999)
+      || Number(a.seatLabels[0]) - Number(b.seatLabels[0]));
+}
+
 export function seatSummary(trip) {
   const seats = (trip && trip.seats) || [];
   const by = (code) => seats.filter((s) => seatStateCode(s) === code).length;
@@ -507,3 +582,4 @@ export function validateQuickTrip({ line, direction, dayOffset, time, fare },
   if (!(Number(fare) > 0)) return 'اكتب سعر الكرسي';
   return null;
 }
+
